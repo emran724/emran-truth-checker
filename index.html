@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Truth Social Profile Checker — Made By Emran</title>
+  <style>
+    :root {
+      --bg: #09090d;
+      --surface: #12121a;
+      --surface-2: #181824;
+      --border: #262638;
+      --text: #f3f4f8;
+      --muted: #989ab0;
+      --accent: #ef4444;
+      --accent-soft: rgba(239, 68, 68, 0.14);
+      --live: #22c55e;
+      --live-soft: rgba(34, 197, 94, 0.14);
+      --suspended: #f43f5e;
+      --suspended-soft: rgba(244, 63, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -120px, rgba(239, 68, 68, 0.16), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 56px;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 13, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      color: #86efac;
+    }
+
+    .engine-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--live);
+      box-shadow: 0 0 10px var(--live);
+      animation: pulseDot 1.8s infinite;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 0;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    /* Animated Made By Emran Badge */
+    .emran-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.22);
+      margin-bottom: 14px;
+      animation: badgeGlow 2.8s ease-in-out infinite;
+    }
+
+    .emran-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff3b3b;
+      box-shadow: 0 0 10px #ff3b3b;
+      animation: pulseDot 1.6s infinite;
+    }
+
+    .emran-text {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #fda4af, #ffffff, #f87171, #fda4af);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 3.2s linear infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    @keyframes badgeGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 28px rgba(239, 68, 68, 0.42); border-color: rgba(248, 113, 113, 0.8); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    .hero h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #e4e6f2;
+    }
+
+    .grid-proxy {
+      display: grid;
+      grid-template-columns: 160px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 760px) {
+      .grid-proxy { grid-template-columns: 1fr; }
+    }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: rgba(239, 68, 68, 0.7);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+    }
+
+    textarea {
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.12s, background 0.18s, border-color 0.18s, opacity 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #212132;
+      border-color: #3a3a54;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: #ef4444;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      border-color: #f87171;
+    }
+
+    .btn-live {
+      background: var(--live-soft);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .btn-suspended {
+      background: var(--suspended-soft);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .proxy-status {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .proxy-status.show { display: flex; }
+    .proxy-status.ok {
+      background: var(--live-soft);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #bbf7d0;
+    }
+    .proxy-status.fail {
+      background: var(--suspended-soft);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fecdd3;
+    }
+    .proxy-status.testing {
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .controls-left, .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-select {
+      width: auto;
+      padding: 8px 11px;
+      font-size: 12.5px;
+    }
+
+    .progress-wrap {
+      margin-top: 14px;
+      display: none;
+    }
+    .progress-wrap.show { display: block; }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444, #f97316, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 700px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .stat-live .stat-value { color: var(--live); }
+    .stat-suspended .stat-value { color: var(--suspended); }
+    .stat-error .stat-value { color: var(--warn); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-live {
+      background: var(--live-soft);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .badge-suspended {
+      background: var(--suspended-soft);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .badge-error {
+      background: var(--warn-soft);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .profile-link {
+      color: #93c5fd;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .profile-link:hover { text-decoration: underline; }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 7px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1b1b29;
+      border: 1px solid #353550;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">T</div>
+        <div>
+          <div class="brand-title">Truth Social Checker</div>
+          <div class="brand-sub">Genuine Live &amp; Suspended Bulk Verifier</div>
+        </div>
+      </div>
+      <div class="engine-pill">
+        <span class="engine-dot"></span>
+        <span>Built-in Proxy Engine Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="emran-badge">
+        <span class="emran-dot"></span>
+        <span class="emran-text">Made By Emran</span>
+      </div>
+      <h1>Truth Social Profile Link Checker</h1>
+      <p>Check 500–1,000+ Truth Social profiles daily using your HTTP, HTTPS, or SOCKS5 residential proxies with 100% genuine Live &amp; Suspended detection.</p>
+    </section>
+
+    <!-- Proxy Manager Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Proxy Configuration (HTTP / HTTPS / SOCKS5)</div>
+        <div class="segmented" id="proxyModeSwitch">
+          <button type="button" data-mode="single" class="active">Single Proxy</button>
+          <button type="button" data-mode="rotating">Rotating List</button>
+        </div>
+      </div>
+
+      <div id="singleProxyBox">
+        <div class="grid-proxy">
+          <select id="proxyProtocol">
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+            <option value="socks5">SOCKS5</option>
+          </select>
+          <input
+            type="text"
+            id="singleProxyInput"
+            placeholder="host:port:user:pass  or  user:pass@host:port  or  host:port"
+          />
+          <button type="button" class="btn" id="testProxyBtn">Test Proxy</button>
+        </div>
+      </div>
+
+      <div id="rotatingProxyBox" style="display:none;">
+        <div class="grid-proxy" style="grid-template-columns: 160px 1fr auto; margin-bottom: 10px;">
+          <select id="rotatingProtocol">
+            <option value="http">Default: HTTP</option>
+            <option value="https">Default: HTTPS</option>
+            <option value="socks5">Default: SOCKS5</option>
+          </select>
+          <div class="helper-text" style="margin:0;">
+            One proxy per line. Auto-rotates on every request &amp; retries automatically if a proxy fails.
+          </div>
+          <button type="button" class="btn" id="testFirstProxyBtn">Test 1st Proxy</button>
+        </div>
+        <textarea
+          id="rotatingProxyInput"
+          rows="4"
+          placeholder="socks5://user:pass@us-res.proxy.com:1080&#10;192.168.1.10:8080:user:pass&#10;host:port"
+        ></textarea>
+      </div>
+
+      <div class="proxy-status" id="proxyStatusBox"></div>
+      <div class="helper-text">
+        Tip: For 500–1,000 daily checks without Cloudflare 403, use <strong>USA Residential Proxies (e.g. 911 / SOCKS5 / HTTP)</strong> and keep delay at <strong>0.8s – 1.5s</strong>.
+      </div>
+    </section>
+
+    <!-- Bulk Input Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Truth Social Profile Links (Max 1,000 / Batch)</div>
+        <div class="controls-right">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Upload .TXT / .CSV
+            <input type="file" id="fileUpload" accept=".txt,.csv" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-sm" id="pasteBtn">Paste</button>
+          <button type="button" class="btn btn-sm" id="clearInputBtn">Clear</button>
+        </div>
+      </div>
+
+      <textarea
+        id="linksInput"
+        rows="7"
+        placeholder="https://truthsocial.com/@realDonaldTrump&#10;https://truthsocial.com/@truthsocial&#10;@username_here"
+      ></textarea>
+
+      <div class="controls-row">
+        <div class="controls-left">
+          <span class="helper-text" style="margin:0;">Delay:</span>
+          <select id="delaySelect" class="mini-select">
+            <option value="400">0.4s (Fast)</option>
+            <option value="800" selected>0.8s (Balanced)</option>
+            <option value="1200">1.2s (Safe)</option>
+            <option value="2000">2.0s (Ultra Safe)</option>
+          </select>
+
+          <span class="helper-text" style="margin:0; margin-left:6px;">Concurrency:</span>
+          <select id="concurrencySelect" class="mini-select">
+            <option value="1" selected>1x (Safest)</option>
+            <option value="2">2x</option>
+            <option value="3">3x (Rotating Proxies)</option>
+          </select>
+
+          <span class="helper-text" id="linkCountLabel" style="margin:0; margin-left:8px;">0 unique links</span>
+        </div>
+
+        <div class="controls-right">
+          <button type="button" class="btn" id="retryErrorsBtn" style="display:none;">Retry Errors</button>
+          <button type="button" class="btn" id="stopBtn" style="display:none;">Stop</button>
+          <button type="button" class="btn btn-primary" id="startCheckBtn">Start Checking</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-meta">
+          <span id="progressText">Checking 0 / 0...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Checked</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card stat-live">
+        <div class="stat-label">Live</div>
+        <div class="stat-value" id="statLive">0</div>
+      </div>
+      <div class="stat-card stat-suspended">
+        <div class="stat-label">Suspended</div>
+        <div class="stat-value" id="statSuspended">0</div>
+      </div>
+      <div class="stat-card stat-error">
+        <div class="stat-label">Proxy / Retry Error</div>
+        <div class="stat-value" id="statError">0</div>
+      </div>
+    </section>
+
+    <!-- Results Card -->
+    <section class="card">
+      <div class="card-header">
+        <div class="segmented" id="filterSwitch">
+          <button type="button" data-filter="all" class="active">All</button>
+          <button type="button" data-filter="live">Live</button>
+          <button type="button" data-filter="suspended">Suspended</button>
+          <button type="button" data-filter="error">Error</button>
+        </div>
+
+        <div class="controls-right">
+          <button type="button" class="btn btn-sm btn-live" id="copyLiveBtn">Copy Live</button>
+          <button type="button" class="btn btn-sm btn-suspended" id="copySuspendedBtn">Copy Suspended</button>
+          <button type="button" class="btn btn-sm" id="exportCsvBtn">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:52px;">#</th>
+              <th>Profile Link</th>
+              <th style="width:140px;">Status</th>
+              <th>Details (Genuine API Result)</th>
+              <th style="width:95px;">Time</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr>
+              <td colspan="5" class="empty-state">Paste Truth Social links above, add your proxy, and click <strong>Start Checking</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      proxyMode: "single",
+      filter: "all",
+      running: false,
+      stopRequested: false,
+      results: [],
+      proxyIndex: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem("emran_ts_proxy_v2", JSON.stringify({
+          proxyMode: state.proxyMode,
+          proxyProtocol: $("proxyProtocol").value,
+          singleProxy: $("singleProxyInput").value,
+          rotatingProtocol: $("rotatingProtocol").value,
+          rotatingProxies: $("rotatingProxyInput").value,
+          delay: $("delaySelect").value,
+          concurrency: $("concurrencySelect").value
+        }));
+      } catch {}
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem("emran_ts_proxy_v2");
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.proxyProtocol) $("proxyProtocol").value = s.proxyProtocol;
+        if (s.singleProxy) $("singleProxyInput").value = s.singleProxy;
+        if (s.rotatingProtocol) $("rotatingProtocol").value = s.rotatingProtocol;
+        if (s.rotatingProxies) $("rotatingProxyInput").value = s.rotatingProxies;
+        if (s.delay) $("delaySelect").value = s.delay;
+        if (s.concurrency) $("concurrencySelect").value = s.concurrency;
+        if (s.proxyMode === "rotating") setProxyMode("rotating");
+      } catch {}
+    }
+
+    function setProxyMode(mode) {
+      state.proxyMode = mode;
+      document.querySelectorAll("#proxyModeSwitch button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      $("singleProxyBox").style.display = mode === "single" ? "block" : "none";
+      $("rotatingProxyBox").style.display = mode === "rotating" ? "block" : "none";
+      saveSettings();
+    }
+
+    document.querySelectorAll("#proxyModeSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => setProxyMode(btn.dataset.mode));
+    });
+
+    ["proxyProtocol", "singleProxyInput", "rotatingProtocol", "rotatingProxyInput", "delaySelect", "concurrencySelect"].forEach((id) => {
+      $(id).addEventListener("change", saveSettings);
+      $(id).addEventListener("input", saveSettings);
+    });
+
+    function getProxyPool() {
+      if (state.proxyMode === "single") {
+        const val = $("singleProxyInput").value.trim();
+        return val ? [{ proxy: val, protocol: $("proxyProtocol").value }] : [];
+      }
+      const proto = $("rotatingProtocol").value;
+      return $("rotatingProxyInput").value
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((proxy) => ({ proxy, protocol: proto }));
+    }
+
+    function nextProxy() {
+      const pool = getProxyPool();
+      if (!pool.length) return { proxy: "", protocol: "http" };
+      const chosen = pool[state.proxyIndex % pool.length];
+      state.proxyIndex++;
+      return chosen;
+    }
+
+    function parseLinks(text) {
+      const lines = text.split(/[\r\n,\s]+/).map((s) => s.trim()).filter(Boolean);
+      const seen = new Set();
+      const valid = [];
+
+      for (const line of lines) {
+        let username = "";
+        if (/^https?:\/\//i.test(line)) {
+          try {
+            const u = new URL(line);
+            if (!/truthsocial\.com$/i.test(u.hostname.replace(/^www\./i, ""))) continue;
+            const seg = u.pathname.split("/").filter(Boolean)[0] || "";
+            username = seg.replace(/^@+/, "");
+          } catch {
+            continue;
+          }
+        } else if (line.startsWith("@") || /^[a-zA-Z0-9_]{2,40}$/.test(line)) {
+          username = line.replace(/^@+/, "");
+        }
+        if (!username || !/^[a-zA-Z0-9_]{1,40}$/.test(username)) continue;
+        const key = username.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        valid.push({
+          username,
+          url: `https://truthsocial.com/@${username}`
+        });
+        if (valid.length >= 1000) break;
+      }
+      return valid;
+    }
+
+    function updateLinkCount() {
+      const items = parseLinks($("linksInput").value);
+      $("linkCountLabel").textContent = `${items.length} unique link${items.length === 1 ? "" : "s"}`;
+    }
+
+    $("linksInput").addEventListener("input", updateLinkCount);
+
+    $("pasteBtn").addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        $("linksInput").value = text;
+        updateLinkCount();
+        showToast("Pasted from clipboard");
+      } catch {
+        showToast("Clipboard permission denied — press Ctrl+V");
+      }
+    });
+
+    $("clearInputBtn").addEventListener("click", () => {
+      $("linksInput").value = "";
+      updateLinkCount();
+    });
+
+    $("fileUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        $("linksInput").value = reader.result || "";
+        updateLinkCount();
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    async function runProxyTest(proxyObj) {
+      const box = $("proxyStatusBox");
+      if (!proxyObj || !proxyObj.proxy) {
+        box.className = "proxy-status show fail";
+        box.innerHTML = "<span>Please enter a proxy first before testing.</span>";
+        return;
+      }
+      box.className = "proxy-status show testing";
+      box.innerHTML = "<span>Testing proxy connection &amp; IP geolocation...</span>";
+
+      try {
+        const res = await fetch("/.netlify/functions/test-proxy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(proxyObj)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          box.className = "proxy-status show ok";
+          box.innerHTML = `
+            <span><strong>Proxy Working!</strong> IP: <strong>${data.ip}</strong> (${data.country}${data.city ? ", " + data.city : ""}) — ISP: ${data.isp}</span>
+            <span><strong>${data.latencyMs} ms</strong></span>
+          `;
+        } else {
+          box.className = "proxy-status show fail";
+          box.innerHTML = `<span><strong>Proxy Failed:</strong> ${data.error || "Unable to connect"}</span><span>${data.latencyMs || 0} ms</span>`;
+        }
+      } catch (err) {
+        box.className = "proxy-status show fail";
+        box.innerHTML = `<span><strong>Test Error:</strong> Deploy to Netlify with Functions enabled to test proxies live.</span>`;
+      }
+    }
+
+    $("testProxyBtn").addEventListener("click", () => {
+      runProxyTest({
+        proxy: $("singleProxyInput").value.trim(),
+        protocol: $("proxyProtocol").value
+      });
+    });
+
+    $("testFirstProxyBtn").addEventListener("click", () => {
+      const pool = getProxyPool();
+      runProxyTest(pool[0]);
+    });
+
+    function updateStatsAndTable() {
+      const total = state.results.length;
+      const live = state.results.filter((r) => r.status === "live").length;
+      const suspended = state.results.filter((r) => r.status === "suspended").length;
+      const err = state.results.filter((r) => r.status === "error").length;
+
+      $("statTotal").textContent = total;
+      $("statLive").textContent = live;
+      $("statSuspended").textContent = suspended;
+      $("statError").textContent = err;
+      $("retryErrorsBtn").style.display = (!state.running && err > 0) ? "inline-flex" : "none";
+
+      const filtered = state.results.filter((r) => state.filter === "all" || r.status === state.filter);
+      const tbody = $("resultsBody");
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No ${state.filter === "all" ? "" : state.filter + " "}results yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        let badgeHtml = `<span class="badge badge-error">Error</span>`;
+        if (r.status === "live") badgeHtml = `<span class="badge badge-live">Live</span>`;
+        if (r.status === "suspended") badgeHtml = `<span class="badge badge-suspended">Suspended</span>`;
+
+        const extra = r.status === "live"
+          ? `${r.detail || "Active"}${r.followers != null ? " • " + r.followers.toLocaleString() + " followers" : ""}`
+          : (r.detail || r.reason || "—");
+
+        return `
+          <tr>
+            <td style="color:var(--muted);">${idx + 1}</td>
+            <td><a class="profile-link" href="${r.url}" target="_blank" rel="noopener noreferrer">${r.url}</a></td>
+            <td>${badgeHtml}</td>
+            <td style="color:var(--muted);">${escapeHtml(extra)}</td>
+            <td style="color:var(--muted);">${r.latencyMs ? r.latencyMs + " ms" : "—"}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.querySelectorAll("#filterSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll("#filterSwitch button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.filter === state.filter);
+        });
+        updateStatsAndTable();
+      });
+    });
+
+    async function checkOneProfile(item) {
+      const pool = getProxyPool();
+      const maxAttempts = pool.length > 1 ? 2 : 1;
+      let lastRes = null;
+
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const proxyObj = nextProxy();
+        try {
+          const res = await fetch("/.netlify/functions/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: item.username,
+              url: item.url,
+              proxy: proxyObj.proxy,
+              protocol: proxyObj.protocol
+            })
+          });
+          const data = await res.json();
+          lastRes = {
+            username: item.username,
+            url: item.url,
+            status: data.status || "error",
+            detail: data.detail || "",
+            reason: data.reason || "",
+            followers: data.followers ?? null,
+            latencyMs: data.latencyMs || 0
+          };
+          if (lastRes.status === "live" || lastRes.status === "suspended") {
+            return lastRes;
+          }
+        } catch (err) {
+          lastRes = {
+            username: item.username,
+            url: item.url,
+            status: "error",
+            reason: "Network / Function error",
+            latencyMs: 0
+          };
+        }
+      }
+      return lastRes;
+    }
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    async function runBatch(items, isRetry = false) {
+      if (!items.length) {
+        showToast("Please paste valid Truth Social profile links first");
+        return;
+      }
+
+      const pool = getProxyPool();
+      if (!pool.length) {
+        showToast("Warning: Running without proxy (add USA residential proxy to avoid 403)");
+      }
+
+      state.running = true;
+      state.stopRequested = false;
+      if (!isRetry) state.results = [];
+
+      $("startCheckBtn").disabled = true;
+      $("stopBtn").style.display = "inline-flex";
+      $("retryErrorsBtn").style.display = "none";
+      $("progressWrap").classList.add("show");
+
+      const delayMs = parseInt($("delaySelect").value, 10) || 800;
+      const concurrency = parseInt($("concurrencySelect").value, 10) || 1;
+      let completed = 0;
+      let cursor = 0;
+
+      const updateProgress = () => {
+        const pct = Math.round((completed / items.length) * 100);
+        $("progressText").textContent = `Checking ${completed} / ${items.length}...`;
+        $("progressPercent").textContent = `${pct}%`;
+        $("progressFill").style.width = `${pct}%`;
+      };
+      updateProgress();
+
+      async function worker() {
+        while (!state.stopRequested) {
+          const i = cursor++;
+          if (i >= items.length) break;
+          const item = items[i];
+          const res = await checkOneProfile(item);
+
+          if (isRetry) {
+            const idx = state.results.findIndex((r) => r.username.toLowerCase() === item.username.toLowerCase());
+            if (idx !== -1) state.results[idx] = res;
+            else state.results.push(res);
+          } else {
+            state.results.push(res);
+          }
+
+          completed++;
+          updateProgress();
+          updateStatsAndTable();
+
+          if (!state.stopRequested && cursor < items.length) {
+            await sleep(delayMs);
+          }
+        }
+      }
+
+      const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+      await Promise.all(workers);
+
+      state.running = false;
+      $("startCheckBtn").disabled = false;
+      $("stopBtn").style.display = "none";
+      updateStatsAndTable();
+      showToast(state.stopRequested ? "Checking stopped" : "Checking completed!");
+    }
+
+    $("startCheckBtn").addEventListener("click", () => {
+      const items = parseLinks($("linksInput").value);
+      runBatch(items, false);
+    });
+
+    $("retryErrorsBtn").addEventListener("click", () => {
+      const failed = state.results
+        .filter((r) => r.status === "error")
+        .map((r) => ({ username: r.username, url: r.url }));
+      runBatch(failed, true);
+    });
+
+    $("stopBtn").addEventListener("click", () => {
+      state.stopRequested = true;
+      showToast("Stopping...");
+    });
+
+    function copyByStatus(status) {
+      const links = state.results.filter((r) => r.status === status).map((r) => r.url);
+      if (!links.length) {
+        showToast(`No ${status} links to copy`);
+        return;
+      }
+      navigator.clipboard.writeText(links.join("\n")).then(() => {
+        showToast(`Copied ${links.length} ${status} link(s)`);
+      });
+    }
+
+    $("copyLiveBtn").addEventListener("click", () => copyByStatus("live"));
+    $("copySuspendedBtn").addEventListener("click", () => copyByStatus("suspended"));
+
+    $("exportCsvBtn").addEventListener("click", () => {
+      if (!state.results.length) {
+        showToast("No results to export");
+        return;
+      }
+      const rows = [["Username", "URL", "Status", "Details", "Latency_ms"]];
+      for (const r of state.results) {
+        rows.push([
+          r.username,
+          r.url,
+          r.status.toUpperCase(),
+          (r.detail || r.reason || "").replace(/"/g, '""'),
+          r.latencyMs || 0
+        ]);
+      }
+      const csv = rows.map((row) => row.map((v) => `"${v}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `truth-social-results-${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV downloaded");
+    });
+
+    loadSettings();
+    updateLinkCount();
+  </script>
+</body>
+</html>
