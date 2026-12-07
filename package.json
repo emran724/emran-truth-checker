@@ -1,10 +1,10 @@
 {
   "name": "emran-truth-social-checker",
   "version": "2.0.0",
-  "description": "Truth Social Profile Link Checker with Built-in Netlify Functions Proxy Support",
+  "private": true,
   "dependencies": {
+    "got-scraping": "^4.0.0",
     "https-proxy-agent": "^7.0.5",
-    "node-fetch": "^2.7.0",
-    "socks-proxy-agent": "^8.0.4"
+    "socks-proxy-agent": "^8.0.5"
   }
 }
