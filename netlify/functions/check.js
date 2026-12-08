@@ -11,20 +11,16 @@ const CORS_HEADERS = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
-async function fetchViaScraperApi(apiKey, targetUrl, usePremium = false) {
+async function fetchViaScraperApi(apiKey, targetUrl) {
   const endpoint = new URL('https://api.scraperapi.com/');
   endpoint.searchParams.set('api_key', apiKey);
   endpoint.searchParams.set('url', targetUrl);
-  endpoint.searchParams.set('country_code', 'us');
-  if (usePremium) {
-    endpoint.searchParams.set('premium', 'true');
-  }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), 24000);
 
   try {
     const res = await fetch(endpoint.toString(), {
@@ -48,8 +44,11 @@ exports.handler = async (event) => {
   let username = '';
 
   try {
-    const body = JSON.parse(event.body || '{}');
-    const rawTarget = body.username || body.url || body.profileUrl || body.link || '';
+    const body = event.body ? JSON.parse(event.body) : {};
+    const qs = event.queryStringParameters || {};
+    const rawTarget =
+      body.username || body.url || body.profileUrl || body.link ||
+      qs.username || qs.url || '';
     username = extractUsername(rawTarget);
 
     if (!username) {
@@ -88,11 +87,7 @@ exports.handler = async (event) => {
     }
 
     const targetUrl = `https://truthsocial.com/api/v1/accounts/lookup?acct=${encodeURIComponent(username)}`;
-
-    let result = await fetchViaScraperApi(apiKey, targetUrl, false);
-    if (result.status === 403) {
-      result = await fetchViaScraperApi(apiKey, targetUrl, true);
-    }
+    const result = await fetchViaScraperApi(apiKey, targetUrl);
 
     const latencyMs = Date.now() - start;
     const code = result.status;
@@ -130,7 +125,7 @@ exports.handler = async (event) => {
           }),
         };
       } catch {
-        const msg = 'Non-JSON response (Cloudflare challenge page)';
+        const msg = 'Non-JSON response (Cloudflare challenge)';
         return {
           statusCode: 200,
           headers: CORS_HEADERS,
@@ -212,7 +207,7 @@ exports.handler = async (event) => {
       }),
     };
   } catch (err) {
-    const msg = err.name === 'AbortError' ? 'API timeout (20s)' : (err.message || 'API request error');
+    const msg = err.name === 'AbortError' ? 'API timeout (24s)' : (err.message || 'API request error');
     return {
       statusCode: 200,
       headers: CORS_HEADERS,
