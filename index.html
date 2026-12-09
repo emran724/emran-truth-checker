@@ -490,7 +490,7 @@
           </div>
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-white">AccsHub Admin Command Center</h2>
-            <p class="text-[11px] text-slate-400">Private Engine, Proxy Pool, Cookies &amp; Site Controls</p>
+            <p class="text-[11px] text-slate-400">Private Multi-Provider API Key Pool, Proxy Pool, Cookies &amp; Site Controls</p>
           </div>
         </div>
         <button type="button" onclick="closeAdminModal()" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" title="Close">
@@ -503,7 +503,7 @@
         <div class="text-center space-y-1.5">
           <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30">Restricted Access</span>
           <h3 class="text-lg font-extrabold text-white">Admin Authentication</h3>
-          <p class="text-xs text-slate-400">Enter your admin password to unlock engine, proxy &amp; cookie controls.</p>
+          <p class="text-xs text-slate-400">Enter your admin password to unlock API key pool, proxy &amp; cookie controls.</p>
         </div>
 
         <div class="space-y-2">
@@ -552,7 +552,7 @@
         <!-- Admin Navigation Tabs -->
         <div class="px-5 pt-4 border-b border-slate-800 flex items-center gap-2 overflow-x-auto">
           <button type="button" onclick="switchAdminTab('engine')" id="admTabBtn-engine" class="adm-tab-btn px-3.5 py-2 rounded-t-xl text-xs font-bold bg-rose-600 text-white transition cursor-pointer shrink-0">
-            Engine &amp; API Key
+            Engine &amp; 100+ API Keys
           </button>
           <button type="button" onclick="switchAdminTab('proxy')" id="admTabBtn-proxy" class="adm-tab-btn px-3.5 py-2 rounded-t-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer shrink-0">
             Proxy &amp; Cookies
@@ -568,15 +568,16 @@
         <!-- Admin Tab Content Container -->
         <div class="p-5 sm:p-6 max-h-[55vh] overflow-y-auto space-y-5">
 
-          <!-- TAB 1: ENGINE & API KEY -->
+          <!-- TAB 1: ENGINE & MULTI-PROVIDER API KEY POOL -->
           <div id="admTab-engine" class="adm-tab-panel space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="text-xs font-bold text-slate-300 block mb-1.5">Verification Engine Mode</label>
                 <select id="admEngineMode" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-rose-500">
-                  <option value="auto">Auto Smart Routing (Recommended)</option>
-                  <option value="scraperapi">ScraperAPI Cloud Pool</option>
-                  <option value="custom_proxy">Custom Proxy + Cookies Only</option>
+                  <option value="auto">Auto Smart (1-Credit → Residential IP → Chrome)</option>
+                  <option value="cf_bypass">CF Bypass Mode (Residential IP + Chrome)</option>
+                  <option value="economy">Economy CF Bypass (Chrome Render Only)</option>
+                  <option value="custom_proxy">Custom Proxy + Cookies Tunnel</option>
                 </select>
               </div>
 
@@ -587,13 +588,21 @@
             </div>
 
             <div>
-              <label class="text-xs font-bold text-slate-300 block mb-1.5">Override ScraperAPI Key (Optional)</label>
-              <div class="relative">
-                <input type="password" id="admApiKey" placeholder="Leave blank to use Netlify Environment SCRAPER_API_KEY..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 pr-10 text-xs font-mono-code text-white placeholder-slate-600 outline-none focus:border-rose-500 transition" />
-                <button type="button" onclick="toggleInputVisibility('admApiKey')" class="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 cursor-pointer">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                </button>
+              <div class="flex items-center justify-between mb-1.5 flex-wrap gap-2">
+                <label class="text-xs font-bold text-slate-300">Multi-Provider Free API Key Pool (100+ Keys Supported)</label>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <input type="file" id="admKeysFileInput" accept=".txt,.csv" class="hidden" />
+                  <button type="button" onclick="document.getElementById('admKeysFileInput').click()" class="px-2.5 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition cursor-pointer">
+                    Upload Keys .TXT
+                  </button>
+                  <button type="button" onclick="cleanAndDedupeApiKeys()" class="px-2.5 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-[11px] font-semibold text-sky-300 transition cursor-pointer">
+                    Dedupe Keys
+                  </button>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono-code text-emerald-400"><span id="admKeyPoolCount">0</span> active keys</span>
+                </div>
               </div>
+              <textarea id="admApiKey" rows="4" oninput="updateApiKeyPoolBadge()" placeholder="Paste 1 to 100+ free API keys (one per line):&#10;your_scraperapi_key_1&#10;scrapedo:your_scrapedo_token&#10;scrapingbee:your_scrapingbee_key&#10;zenrows:your_zenrows_key&#10;webscrapingai:your_webscrapingai_key" class="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs font-mono-code text-white placeholder-slate-600 outline-none focus:border-rose-500 transition"></textarea>
+              <p class="mt-1 text-[11px] text-slate-500">Supports <span class="text-slate-300">ScraperAPI</span> (no prefix), <span class="text-slate-300">scrapedo:</span>, <span class="text-slate-300">scrapingbee:</span>, <span class="text-slate-300">zenrows:</span> &amp; <span class="text-slate-300">webscrapingai:</span> — automatically skips exhausted keys.</p>
             </div>
 
             <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -626,16 +635,15 @@
 
             <div>
               <div class="flex items-center justify-between mb-1.5 flex-wrap gap-2">
-                <label class="text-xs font-bold text-slate-300">Rotating Proxy Pool (One per line)</label>
-                <div class="flex items-center gap-2 flex-wrap">
+                <label class="text-xs font-bold text-slate-300">Rotating Proxy List (<span id="admProxyListCount">0</span> loaded)</label>
+                <div class="flex items-center gap-2">
                   <input type="file" id="admProxyFileInput" accept=".txt,.csv" class="hidden" />
                   <button type="button" onclick="document.getElementById('admProxyFileInput').click()" class="px-2.5 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition cursor-pointer">
                     Upload .TXT
                   </button>
                   <button type="button" onclick="normalizeAndCleanProxies()" class="px-2.5 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-[11px] font-semibold text-sky-300 transition cursor-pointer">
-                    Auto-Format &amp; Dedupe
+                    Format &amp; Dedupe
                   </button>
-                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono-code text-emerald-400"><span id="admProxyListCount">0</span> proxies</span>
                 </div>
               </div>
               <textarea id="admProxyList" rows="3" oninput="updateProxyCountBadge()" placeholder="ip:port:user:pass&#10;socks5://user:pass@192.168.1.1:1080" class="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs font-mono-code text-white placeholder-slate-600 outline-none focus:border-rose-500"></textarea>
@@ -763,6 +771,8 @@
     let shouldStop = false;
     let activeControllers = [];
     let proxyRoundRobin = 0;
+    let keyRoundRobin = 0;
+    let exhaustedApiKeys = new Set();
 
     let sessionTelemetry = {
       checks: 0,
@@ -897,7 +907,7 @@
     }
 
     // =====================================================================
-    // ADMIN CONFIG, PROXY & SITE CONTROLS
+    // ADMIN CONFIG, API KEY POOL & PROXY CONTROLS
     // =====================================================================
     function getAdminPassword() {
       try {
@@ -972,6 +982,32 @@
       showToast('Proxy format valid & normalized', 'success');
     }
 
+    function getParsedApiKeys() {
+      const raw = (document.getElementById('admApiKey')?.value || adminConfig.apiKey || '');
+      return raw
+        .split(/[\r\n,]+/)
+        .map(k => k.trim())
+        .filter(k => k && !exhaustedApiKeys.has(k));
+    }
+
+    function updateApiKeyPoolBadge() {
+      const activeKeys = getParsedApiKeys();
+      const badge = document.getElementById('admKeyPoolCount');
+      if (badge) badge.textContent = String(activeKeys.length);
+    }
+
+    function cleanAndDedupeApiKeys() {
+      const ta = document.getElementById('admApiKey');
+      if (!ta) return;
+      const lines = ta.value.split(/[\r\n,]+/).map(l => l.trim()).filter(Boolean);
+      const unique = Array.from(new Set(lines));
+      ta.value = unique.join('\n');
+      exhaustedApiKeys.clear();
+      updateApiKeyPoolBadge();
+      addAdminLog(`Deduplicated API key pool (${unique.length} keys ready).`, 'success');
+      showToast(`Loaded ${unique.length} unique API keys`, 'success');
+    }
+
     function applySiteControlsUI() {
       const maxBatch = Math.max(10, Math.min(5000, parseInt(adminConfig.maxBatch, 10) || 1000));
       const maxLabel = document.getElementById('maxBatchLabel');
@@ -1017,7 +1053,8 @@
     function updateAdminTelemetry() {
       const modeNames = {
         auto: 'Auto Smart',
-        scraperapi: 'ScraperAPI Cloud',
+        cf_bypass: 'CF Bypass Pro',
+        economy: 'Economy CF',
         custom_proxy: 'Custom Proxy'
       };
       const engEl = document.getElementById('admTeleEngine');
@@ -1050,6 +1087,7 @@
       setVal('admEngineMode', adminConfig.engineMode || 'auto');
       setVal('admEndpointUrl', adminConfig.endpointUrl || DEFAULT_API_ENDPOINT);
       setVal('admApiKey', adminConfig.apiKey || '');
+      updateApiKeyPoolBadge();
       setCheck('admAutoRetry', adminConfig.autoRetry !== false);
       setVal('admSingleProxy', adminConfig.singleProxy || '');
       setVal('admProxyList', adminConfig.proxyList || '');
@@ -1082,6 +1120,8 @@
       adminConfig.engineMode = document.getElementById('admEngineMode')?.value || 'auto';
       adminConfig.endpointUrl = (document.getElementById('admEndpointUrl')?.value || '').trim() || DEFAULT_API_ENDPOINT;
       adminConfig.apiKey = (document.getElementById('admApiKey')?.value || '').trim();
+      exhaustedApiKeys.clear();
+      updateApiKeyPoolBadge();
       adminConfig.autoRetry = Boolean(document.getElementById('admAutoRetry')?.checked);
       adminConfig.singleProxy = normalizeSingleProxy(document.getElementById('admSingleProxy')?.value || '');
       adminConfig.proxyList = (document.getElementById('admProxyList')?.value || '').trim();
@@ -1192,6 +1232,7 @@
     async function testAdminEngine() {
       const statusEl = document.getElementById('admEngineTestStatus');
       const endpoint = (document.getElementById('admEndpointUrl')?.value || '').trim() || DEFAULT_API_ENDPOINT;
+      const rotatedKeys = getRotatedKeyBatch(3);
       if (statusEl) {
         statusEl.className = 'text-xs text-amber-300';
         statusEl.textContent = 'Testing backend endpoint...';
@@ -1201,14 +1242,18 @@
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: 'truthsocial', url: 'https://truthsocial.com/@truthsocial' })
+          body: JSON.stringify({
+            username: 'truthsocial',
+            url: 'https://truthsocial.com/@truthsocial',
+            apiKeys: rotatedKeys.length > 0 ? rotatedKeys : undefined
+          })
         });
         const text = await res.text();
         const data = JSON.parse(text);
         const ms = Math.round(performance.now() - t0);
         if (statusEl) {
           statusEl.className = 'text-xs text-emerald-400 font-semibold';
-          statusEl.textContent = `Connected (${ms} ms) — Status: ${(data.status || 'OK').toUpperCase()}`;
+          statusEl.textContent = `Connected (${ms} ms) — ${(data.detail || data.status || 'OK')}`;
         }
         addAdminLog(`Engine health check passed in ${ms} ms.`, 'success');
       } catch (err) {
@@ -1292,6 +1337,7 @@
       try {
         localStorage.removeItem(CONFIG_STORAGE_KEY);
       } catch (err) {}
+      exhaustedApiKeys.clear();
       syncAdminFormInputs();
       applySiteControlsUI();
       updateAdminTelemetry();
@@ -1299,7 +1345,7 @@
       showToast('Reset to default settings', 'info');
     }
 
-    // 5-Click Truth Social Logo Listener
+    // 5-Click Truth Social Logo Listener & File Upload Handlers
     (function setupStealthTriggers() {
       const logoBtn = document.getElementById('logoTrigger');
       let clickCount = 0;
@@ -1312,13 +1358,28 @@
           if (clickCount >= 5) {
             clickCount = 0;
             openAdminModal();
-            return;
+          } else {
+            clickTimer = setTimeout(() => {
+              clickCount = 0;
+            }, 1600);
           }
-          clickTimer = setTimeout(() => {
-            clickCount = 0;
-          }, 2200);
         });
       }
+
+      document.getElementById('admKeysFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const ta = document.getElementById('admApiKey');
+          if (!ta) return;
+          const existing = ta.value.trim();
+          ta.value = existing ? `${existing}\n${ev.target.result}` : ev.target.result;
+          cleanAndDedupeApiKeys();
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
 
       document.getElementById('admProxyFileInput')?.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
@@ -1577,39 +1638,42 @@
             <td class="py-3 px-4 text-xs text-slate-300">${safeDetail}</td>
             <td class="py-3 px-4 text-right font-mono-code text-xs text-slate-400">${latencyText}</td>
             <td class="py-3 px-4 text-right">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="copyTextSafe('${safeUrl}', 'Link copied!')" title="Copy Link" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button type="button" onclick="copyTextSafe('${safeUrl}', 'Copied profile link!')" title="Copy Link" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 transition cursor-pointer">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"/></svg>
                 </button>
-                <button type="button" onclick="recheckSingleRow(${item.index})" title="Re-verify" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-rose-300 transition cursor-pointer">
+                <button type="button" onclick="recheckSingleRow(${item.index})" title="Re-verify Row" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 transition cursor-pointer">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                 </button>
               </div>
             </td>
-          </tr>
-        `;
+          </tr>`;
       }).join('');
     }
 
     async function recheckSingleRow(rowIndex) {
-      if (isRunning) {
-        showToast('Wait for current batch to finish first', 'info');
-        return;
-      }
+      if (isRunning) return;
       const item = results.find(r => r.index === rowIndex);
       if (!item) return;
       item.status = 'pending';
-      item.detail = 'Re-checking...';
+      item.detail = 'Re-verifying...';
       renderTable();
       await checkSingleItem(item);
       updateStats();
       renderTable();
-      showToast(`Re-checked @${item.username}`, 'success');
     }
 
-    // =====================================================================
-    // VERIFICATION ENGINE (LIVE BACKEND + SANDBOX PREVIEW FALLBACK)
-    // =====================================================================
+    function getRotatedKeyBatch(count = 3) {
+      const pool = getParsedApiKeys();
+      if (pool.length === 0) return [];
+      const batch = [];
+      for (let i = 0; i < Math.min(count, pool.length); i++) {
+        batch.push(pool[(keyRoundRobin + i) % pool.length]);
+      }
+      keyRoundRobin = (keyRoundRobin + 1) % pool.length;
+      return batch;
+    }
+
     function getNextAdminProxy() {
       const pool = getParsedProxyList();
       if (pool.length > 0) {
@@ -1626,13 +1690,14 @@
       const t0 = performance.now();
       const endpoint = adminConfig.endpointUrl || DEFAULT_API_ENDPOINT;
       const selectedProxy = getNextAdminProxy();
+      const rotatedKeys = getRotatedKeyBatch(3);
 
       try {
         const payload = {
           username: item.username,
           url: item.url,
           engineMode: adminConfig.engineMode,
-          apiKey: adminConfig.apiKey || undefined,
+          apiKeys: rotatedKeys.length > 0 ? rotatedKeys : undefined,
           proxy: selectedProxy || undefined,
           cookies: adminConfig.cookies || undefined,
           userAgent: adminConfig.userAgent || undefined,
@@ -1651,6 +1716,9 @@
         try {
           data = JSON.parse(rawText);
         } catch (parseErr) {
+          if (res.status === 502 || res.status === 504 || rawText.includes('Task timed out')) {
+            throw new Error('Server timeout (502) — Switch to 1x Speed');
+          }
           // If running inside offline/preview environment where Netlify Function isn't mounted
           if (rawText.trim().startsWith('<!DOCTYPE') || rawText.trim().startsWith('<html') || res.status === 404) {
             await new Promise(r => setTimeout(r, 260 + Math.random() * 240));
@@ -1669,6 +1737,11 @@
         }
 
         const elapsed = data.latencyMs || Math.round(performance.now() - t0);
+        if (data.exhaustedKey) {
+          exhaustedApiKeys.add(data.exhaustedKey);
+          updateApiKeyPoolBadge();
+          addAdminLog(`Skipped exhausted/invalid API key (${getParsedApiKeys().length} active left).`, 'error');
+        }
         item.status = data.status || 'error';
         item.detail = data.detail || data.details || data.reason || 'Checked';
         item.latencyMs = elapsed;
