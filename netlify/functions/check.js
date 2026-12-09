@@ -62,6 +62,88 @@ function parseApiJson(rawText) {
 }
 
 /**
+ * Parse federated WebFinger JSON response from Truth Social
+ */
+function parseWebFingerJson(rawText, username) {
+  const data = parseApiJson(rawText);
+  if (!data || typeof data !== 'object') return null;
+  if (typeof data.subject === 'string' && data.subject.toLowerCase().includes(username.toLowerCase())) {
+    return { live: true, subject: data.subject };
+  }
+  return null;
+}
+
+/**
+ * Extract readable error message if ScraperAPI itself returns a 403/429 notice
+ */
+function extractScraperApiError(rawText) {
+  if (!rawText) return null;
+  const trimmed = rawText.trim();
+  if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    const msg = parsed.message || parsed.error || parsed.detail;
+    return typeof msg === 'string' ? msg.slice(0, 100) : null;
+  } catch {
+    if (trimmed.length > 0 && trimmed.length < 140 && !trimmed.includes('<')) {
+      return trimmed;
+    }
+    return null;
+  }
+}
+
+/**
+ * Single ScraperAPI request attempt with strict AbortController timeout
+ */
+async function singleScraperAttempt(apiKey, targetUrl, timeoutMs, options = {}) {
+  const params = new URLSearchParams({
+    api_key: apiKey,
+    url: targetUrl,
+    country_code: 'us',
+  });
+
+  if (options.render) {
+    params.set('render', 'true');
+  }
+  if (options.premium) {
+    params.set('premium', 'true');
+  }
+
+  const forwardHeaders = {
+    Accept: 'application/json, text/html;q=0.9,*/*;q=0.8',
+  };
+  if (options.userAgent) {
+    forwardHeaders['User-Agent'] = options.userAgent;
+  }
+  if (options.cookies) {
+    forwardHeaders['Cookie'] = options.cookies;
+  }
+  if (options.userAgent || options.cookies) {
+    params.set('keep_headers', 'true');
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(`https://api.scraperapi.com/?${params.toString()}`, {
+      method: 'GET',
+      headers: forwardHeaders,
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    return {
+      status: res.status,
+      text,
+      usedRender: Boolean(options.render),
+      usedPremium: Boolean(options.premium),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Direct HTTPS request tunneled through a Custom HTTP/HTTPS Proxy (zero dependencies)
  */
 function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) {
@@ -177,75 +259,11 @@ function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) 
 }
 
 /**
- * Perform a single request through ScraperAPI with strict AbortController timeout
- */
-async function singleScraperAttempt(apiKey, targetUrl, timeoutMs, options = {}) {
-  const endpoint = new URL('https://api.scraperapi.com/');
-  endpoint.searchParams.set('api_key', apiKey);
-  endpoint.searchParams.set('url', targetUrl);
-  endpoint.searchParams.set('country_code', 'us');
-  endpoint.searchParams.set('device_type', 'desktop');
-
-  if (options.premium) {
-    endpoint.searchParams.set('premium', 'true');
-  }
-  if (options.render) {
-    endpoint.searchParams.set('render', 'true');
-  }
-
-  const customHeaders = {};
-  if (options.cookies || options.userAgent) {
-    endpoint.searchParams.set('keep_headers', 'true');
-    if (options.cookies) customHeaders['Cookie'] = String(options.cookies).trim();
-    if (options.userAgent) customHeaders['User-Agent'] = String(options.userAgent).trim();
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const res = await fetch(endpoint.toString(), {
-      method: 'GET',
-      headers: customHeaders,
-      signal: controller.signal,
-    });
-    const text = await res.text();
-    return {
-      status: res.status,
-      text,
-      usedPremium: Boolean(options.premium),
-      usedRender: Boolean(options.render),
-      saStatus: res.headers.get('sa-status-code') || '',
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * Check if a 403 response came from ScraperAPI plan/credit rules
- */
-function extractScraperApiError(bodyText) {
-  if (!bodyText) return null;
-  const lower = bodyText.toLowerCase();
-  if (
-    lower.includes('current plan') ||
-    lower.includes('upgrade your plan') ||
-    lower.includes('not available on your plan') ||
-    lower.includes('api key') ||
-    lower.includes('request limit') ||
-    lower.includes('credits')
-  ) {
-    return bodyText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
-  }
-  return null;
-}
-
-/**
- * Smart multi-stage fetch with Cloudflare JS + Residential Bypass
+ * Smart multi-stage fetch with Cloudflare JS + WebFinger Bypass (Strictly < 8.5s for Netlify)
  */
 async function fetchWithCloudflareBypass(apiKey, username, options = {}) {
   const apiUrl = `https://truthsocial.com/api/v1/accounts/lookup?acct=${encodeURIComponent(username)}`;
+  const webFingerUrl = `https://truthsocial.com/.well-known/webfinger?resource=acct:${encodeURIComponent(username)}@truthsocial.com`;
   const profileUrl = `https://truthsocial.com/@${encodeURIComponent(username)}`;
   const mode = options.engineMode || 'auto';
   const allowRetry = options.autoRetry !== false;
@@ -259,22 +277,22 @@ async function fetchWithCloudflareBypass(apiKey, username, options = {}) {
       apiUrl,
       options.proxy,
       { Cookie: options.cookies, 'User-Agent': options.userAgent },
-      8500
-    );
-  }
-
-  let lastResult = null;
-  let lastError = null;
-
-  // Stage 1: Fast 1-credit standard check (skipped if cf_bypass mode is forced)
+  // Stage 1: Fast 1-credit standard check (2.4s max so total stays under Netlify's 10s limit)
   if (mode !== 'cf_bypass') {
     try {
-      const res1 = await singleScraperAttempt(apiKey, apiUrl, 3400, {
+      const res1 = await singleScraperAttempt(apiKey, apiUrl, 2400, {
         ...options,
         premium: false,
         render: false,
       });
-      if (res1.status === 200 || res1.status === 404 || res1.status === 410 || res1.status === 401 || res1.status === 429) {
+      const isJsonBody = res1.text && res1.text.trim().startsWith('{');
+      if (
+        (res1.status === 200 && isJsonBody) ||
+        res1.status === 404 ||
+        res1.status === 410 ||
+        res1.status === 401 ||
+        res1.status === 429
+      ) {
         return { ...res1, mode: 'api' };
       }
       lastResult = { ...res1, mode: 'api' };
@@ -289,35 +307,27 @@ async function fetchWithCloudflareBypass(apiKey, username, options = {}) {
     throw lastError;
   }
 
-  // Stage 2: Cloudflare Bypass via Chrome JS Render + Residential IP
-  const usePremium = mode !== 'economy';
+  // Stage 2: Cloudflare Bypass via Chrome JS Render (5.8s max -> 2.4s + 5.8s = 8.2s < 10s)
+  const targetBypassUrl = mode === 'economy' ? profileUrl : webFingerUrl;
+  const targetBypassMode = mode === 'economy' ? 'html' : 'webfinger';
+
   try {
-    const res2 = await singleScraperAttempt(apiKey, apiUrl, 8500, {
+    const res2 = await singleScraperAttempt(apiKey, targetBypassUrl, 5800, {
       ...options,
-      premium: usePremium,
+      premium: false,
       render: true,
     });
 
-    // If ScraperAPI plan restricts premium=true, immediately retry with render=true alone
-    if (res2.status === 403 && usePremium && extractScraperApiError(res2.text)) {
-      const res2Free = await singleScraperAttempt(apiKey, profileUrl, 8500, {
-        ...options,
-        premium: false,
-        render: true,
-      });
-      return { ...res2Free, mode: 'html' };
-    }
-
     if (res2.status === 200 || res2.status === 404 || res2.status === 410 || res2.status === 401 || res2.status === 429) {
-      return { ...res2, mode: 'api' };
+      return { ...res2, mode: targetBypassMode };
     }
-    lastResult = { ...res2, mode: 'api' };
+    lastResult = { ...res2, mode: targetBypassMode };
   } catch (err) {
     lastError = err;
   }
 
   if (lastResult) return lastResult;
-  throw lastError || new Error('Request timed out during Cloudflare bypass');
+  throw lastError || new Error('Cloudflare bypass timed out (try 1x speed)');
 }
 
 /**
@@ -423,6 +433,21 @@ exports.handler = async (event) => {
     if (code === 200) {
       if (result.mode === 'html') {
         return jsonResponse(parseProfileHtml(result.text, username, latencyMs));
+      }
+
+      if (result.mode === 'webfinger') {
+        const wf = parseWebFingerJson(result.text, username);
+        if (wf && wf.live) {
+          const msg = `Live — @${username} (Verified via CF Bypass)`;
+          return jsonResponse({
+            username,
+            status: 'live',
+            httpStatus: code,
+            latencyMs,
+            detail: msg,
+            details: msg,
+          });
+        }
       }
 
       const data = parseApiJson(result.text);
