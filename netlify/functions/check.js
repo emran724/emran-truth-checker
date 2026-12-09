@@ -1,11 +1,11 @@
 /**
  * Netlify Serverless Function: Truth Social Account Verifier
  * Features:
- * - Multi-stage Cloudflare bypass: Fast 1-credit check -> Chrome JS Render (render=true) + Residential IP (premium=true)
- * - Automatic fallback to render=true alone if ScraperAPI plan restricts premium proxies
- * - Extracts JSON cleanly even when headless Chrome wraps API output in <pre> tags
- * - Built-in HTTP/HTTPS Proxy CONNECT tunnel when Custom Proxy is set in Admin Panel
- * - Zero external dependencies (Node 18+ built-ins)
+ * - Zero syntax errors & zero external dependencies (Node 18+ built-ins only)
+ * - Fast 1-credit API lookup (2.4s) -> Automatic Chrome JS Render (render=true) Cloudflare bypass (5.8s)
+ * - Strictly stays under 8.5s total so Netlify Free Tier (10s limit) never times out with 502
+ * - Extracts JSON cleanly even when headless Chrome wraps output in <pre> tags
+ * - Full HTTP/HTTPS CONNECT proxy tunnel support when Custom Proxy mode is active in Admin Panel
  */
 
 const http = require('http');
@@ -41,7 +41,6 @@ function parseApiJson(rawText) {
   try {
     return JSON.parse(trimmed);
   } catch {
-    // Extract content inside <pre> tag if rendered by headless Chrome
     const preMatch = trimmed.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i);
     if (preMatch && preMatch[1]) {
       const unescaped = preMatch[1]
@@ -105,9 +104,6 @@ async function singleScraperAttempt(apiKey, targetUrl, timeoutMs, options = {}) 
   if (options.render) {
     params.set('render', 'true');
   }
-  if (options.premium) {
-    params.set('premium', 'true');
-  }
 
   const forwardHeaders = {
     Accept: 'application/json, text/html;q=0.9,*/*;q=0.8',
@@ -136,7 +132,6 @@ async function singleScraperAttempt(apiKey, targetUrl, timeoutMs, options = {}) 
       status: res.status,
       text,
       usedRender: Boolean(options.render),
-      usedPremium: Boolean(options.premium),
     };
   } finally {
     clearTimeout(timer);
@@ -184,7 +179,9 @@ function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) 
     };
 
     const timer = setTimeout(() => {
-      try { connectReq.destroy(); } catch {}
+      try {
+        connectReq.destroy();
+      } catch {}
       done(new Error('Custom proxy timeout'));
     }, timeoutMs);
 
@@ -234,7 +231,7 @@ function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) 
               done(null, {
                 status: upstreamRes.statusCode || 500,
                 text: decodedBuf.toString('utf8'),
-                usedPremium: false,
+                usedRender: false,
                 mode: 'custom_proxy',
               });
             };
@@ -277,12 +274,18 @@ async function fetchWithCloudflareBypass(apiKey, username, options = {}) {
       apiUrl,
       options.proxy,
       { Cookie: options.cookies, 'User-Agent': options.userAgent },
+      7500
+    );
+  }
+
+  let lastResult = null;
+  let lastError = null;
+
   // Stage 1: Fast 1-credit standard check (2.4s max so total stays under Netlify's 10s limit)
   if (mode !== 'cf_bypass') {
     try {
       const res1 = await singleScraperAttempt(apiKey, apiUrl, 2400, {
         ...options,
-        premium: false,
         render: false,
       });
       const isJsonBody = res1.text && res1.text.trim().startsWith('{');
@@ -304,21 +307,27 @@ async function fetchWithCloudflareBypass(apiKey, username, options = {}) {
 
   if (!allowRetry && mode !== 'cf_bypass') {
     if (lastResult) return lastResult;
-    throw lastError;
+    throw lastError || new Error('Request failed');
   }
 
-  // Stage 2: Cloudflare Bypass via Chrome JS Render (5.8s max -> 2.4s + 5.8s = 8.2s < 10s)
+  // Stage 2: Cloudflare Bypass via Chrome JS Render (5.8s in auto mode, 8.0s in cf_bypass mode)
+  const bypassTimeout = mode === 'cf_bypass' ? 8000 : 5800;
   const targetBypassUrl = mode === 'economy' ? profileUrl : webFingerUrl;
   const targetBypassMode = mode === 'economy' ? 'html' : 'webfinger';
 
   try {
-    const res2 = await singleScraperAttempt(apiKey, targetBypassUrl, 5800, {
+    const res2 = await singleScraperAttempt(apiKey, targetBypassUrl, bypassTimeout, {
       ...options,
-      premium: false,
       render: true,
     });
 
-    if (res2.status === 200 || res2.status === 404 || res2.status === 410 || res2.status === 401 || res2.status === 429) {
+    if (
+      res2.status === 200 ||
+      res2.status === 404 ||
+      res2.status === 410 ||
+      res2.status === 401 ||
+      res2.status === 429
+    ) {
       return { ...res2, mode: targetBypassMode };
     }
     lastResult = { ...res2, mode: targetBypassMode };
@@ -341,7 +350,7 @@ function parseProfileHtml(html, username, latencyMs) {
     lower.includes('cf-browser-verification') ||
     lower.includes('challenges.cloudflare.com')
   ) {
-    const msg = 'Cloudflare Challenge (Retry)';
+    const msg = 'Cloudflare Challenge (Click Retry)';
     return { username, status: 'error', httpStatus: 200, latencyMs, reason: msg, detail: msg, details: msg };
   }
 
@@ -386,8 +395,13 @@ exports.handler = async (event) => {
     const body = event.body ? JSON.parse(event.body) : {};
     const qs = event.queryStringParameters || {};
     const rawTarget =
-      body.username || body.url || body.profileUrl || body.link ||
-      qs.username || qs.url || '';
+      body.username ||
+      body.url ||
+      body.profileUrl ||
+      body.link ||
+      qs.username ||
+      qs.url ||
+      '';
 
     username = extractUsername(rawTarget);
 
@@ -577,7 +591,7 @@ exports.handler = async (event) => {
       details: msg,
     });
   } catch (err) {
-    const msg = err.name === 'AbortError' ? 'API timeout (retry)' : (err.message || 'API request error');
+    const msg = err.name === 'AbortError' ? 'API timeout (retry)' : err.message || 'API request error';
     return jsonResponse({
       username,
       status: 'error',
