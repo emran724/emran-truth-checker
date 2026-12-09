@@ -145,6 +145,7 @@ function detectScraperGatewayError(rawText, hasTargetStatusHeader) {
 /**
  * Multi-Provider Scraper Request Attempt
  * Supports ScraperAPI (default), Scrape.do, ScrapingBee, ZenRows, and WebScraping.AI
+ * Auto-detects UUID keys as WebScraping.AI even without prefix
  */
 async function singleScraperAttempt(rawKeyEntry, targetUrl, timeoutMs, options = {}) {
   const entry = String(rawKeyEntry || '').trim();
@@ -155,6 +156,12 @@ async function singleScraperAttempt(rawKeyEntry, targetUrl, timeoutMs, options =
   if (prefixMatch) {
     provider = prefixMatch[1].toLowerCase();
     apiKey = prefixMatch[2].trim();
+  } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry)) {
+    provider = 'webscrapingai';
+  } else if (/^[0-9a-f]{40}$/i.test(entry)) {
+    provider = 'zenrows';
+  } else if (/^[A-Za-z0-9]{65,95}$/.test(entry)) {
+    provider = 'scrapingbee';
   }
 
   let endpointUrl = '';
@@ -615,13 +622,17 @@ exports.handler = async (event) => {
 
     const rawKeyList = Array.isArray(body.apiKeys)
       ? body.apiKeys
-      : String(body.apiKey || process.env.SCRAPER_API_KEYS || process.env.SCRAPER_API_KEY || '')
-          .split(/[\r\n,]+/)
-          .map((k) => k.trim())
-          .filter(Boolean);
+      : body.hasAdminKeys
+        ? []
+        : String(body.apiKey || process.env.SCRAPER_API_KEYS || process.env.SCRAPER_API_KEY || '')
+            .split(/[\r\n,]+/)
+            .map((k) => k.trim())
+            .filter(Boolean);
 
     if (rawKeyList.length === 0 && body.engineMode !== 'custom_proxy') {
-      const msg = 'Missing API Key(s) — Add free key in Admin Panel (5x Logo Click)';
+      const msg = body.hasAdminKeys
+        ? 'All Admin API Keys exhausted/invalid — Add new free key in Admin Panel'
+        : 'Missing API Key(s) — Add free key in Admin Panel (5x Logo Click)';
       return jsonResponse({
         username,
         status: 'error',
