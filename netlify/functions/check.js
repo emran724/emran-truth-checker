@@ -1,11 +1,10 @@
 /**
  * Netlify Serverless Function: Truth Social Account Verifier
  * Features:
- * - Full Chrome 131 desktop headers (Referer, Origin, Accept-Language, Sec-Fetch) to pass Cloudflare WAF
- * - Tier 0: Direct 0-credit fast check (1.4s) -> Tier 1: ScraperAPI Desktop Header check (2.6s) -> Tier 2: JS Render Bypass
- * - Strictly stays under 9.0s total so Netlify Free Tier (10s limit) never throws 502 timeouts
- * - Accurate HTML & JSON parser that never confuses Cloudflare challenge pages with Suspended profiles
- * - Full HTTP/HTTPS CONNECT proxy tunnel support when Custom Proxy mode is active in Admin Panel
+ * - Multi-provider support: ScraperAPI (default), Scrape.do, ScrapingBee, ZenRows, WebScraping.AI
+ * - Automatic key failover when a key's free trial credits run out or return 401/429
+ * - 3-Tier verification under 8.6s total: 1-Credit Lookup -> Residential IP -> Headless Chrome Render
+ * - Built-in HTTP/HTTPS CONNECT proxy tunnel when Custom Proxy mode is selected in Admin Panel
  */
 
 const http = require('http');
@@ -24,7 +23,7 @@ const DEFAULT_BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 /**
- * Build realistic Chrome headers required by Truth Social's Cloudflare rules
+ * Build realistic Chrome 131 headers for Truth Social
  */
 function buildTruthSocialHeaders(customUserAgent, customCookies, isApi = true) {
   const headers = {
@@ -63,7 +62,7 @@ function extractUsername(input) {
 }
 
 /**
- * Parse JSON even if headless browser (render=true) wrapped it inside <pre>...</pre>
+ * Parse JSON even if headless Chrome wraps output in <pre>...</pre>
  */
 function parseApiJson(rawText) {
   if (!rawText) return null;
@@ -91,85 +90,150 @@ function parseApiJson(rawText) {
 }
 
 /**
- * Extract readable error message if ScraperAPI itself returns a 403/429 JSON notice
+ * Detect whether a 403/429 came from the scraper gateway (credits exhausted / plan restriction)
+ * rather than Truth Social's Cloudflare firewall
  */
-function extractScraperApiError(rawText) {
+function detectScraperGatewayError(rawText, hasTargetStatusHeader) {
   if (!rawText) return null;
   const trimmed = rawText.trim();
-  if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) return null;
-  try {
-    const parsed = JSON.parse(trimmed);
-    const msg = parsed.message || parsed.error || parsed.detail;
-    return typeof msg === 'string' ? msg.slice(0, 110) : null;
-  } catch {
-    if (trimmed.length > 0 && trimmed.length < 140 && !trimmed.includes('<')) {
-      return trimmed;
-    }
-    return null;
-  }
-}
+  const lower = trimmed.toLowerCase();
 
-/**
- * Tier 0: Direct fast request with full Chrome browser headers (0 credits)
- */
-async function directBrowserAttempt(targetUrl, timeoutMs, options = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const res = await fetch(targetUrl, {
-      method: 'GET',
-      headers: buildTruthSocialHeaders(options.userAgent, options.cookies, true),
-      signal: controller.signal,
-    });
-    const text = await res.text();
+  if (
+    lower.includes('exhausted') ||
+    lower.includes('out of credits') ||
+    lower.includes('no credits') ||
+    lower.includes('trial has expired') ||
+    lower.includes('upgrade your plan') ||
+    lower.includes('account has been suspended') ||
+    lower.includes('invalid api key')
+  ) {
     return {
-      status: res.status,
-      text,
-      usedRender: false,
-      source: 'Direct Fast',
+      isCreditExhausted: true,
+      message: 'API Credits Exhausted / Trial Expired — Auto-rotating next key',
     };
-  } finally {
-    clearTimeout(timer);
   }
+
+  if (
+    lower.includes('does not support') ||
+    lower.includes('requires premium') ||
+    lower.includes('requires ultra_premium') ||
+    lower.includes('protected domain')
+  ) {
+    return {
+      isPlanRestriction: true,
+      message: trimmed.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120),
+    };
+  }
+
+  if (!hasTargetStatusHeader && !lower.includes('cloudflare') && !lower.includes('just a moment')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const msg = parsed.message || parsed.error || parsed.detail;
+      if (typeof msg === 'string' && msg.trim()) {
+        return { isGatewayNotice: true, message: `API Gateway: ${msg.trim().slice(0, 120)}` };
+      }
+    } catch {
+      if (!trimmed.startsWith('<') && trimmed.length > 0 && trimmed.length < 260) {
+        return { isGatewayNotice: true, message: `API Gateway: ${trimmed.slice(0, 120)}` };
+      }
+    }
+  }
+
+  return null;
 }
 
 /**
- * ScraperAPI request attempt with full browser headers & strict AbortController timeout
+ * Multi-Provider Scraper Request Attempt
+ * Supports ScraperAPI (default), Scrape.do, ScrapingBee, ZenRows, and WebScraping.AI
  */
-async function singleScraperAttempt(apiKey, targetUrl, timeoutMs, options = {}) {
-  const params = new URLSearchParams({
-    api_key: apiKey,
-    url: targetUrl,
-    country_code: 'us',
-    device_type: 'desktop',
-  });
+async function singleScraperAttempt(rawKeyEntry, targetUrl, timeoutMs, options = {}) {
+  const entry = String(rawKeyEntry || '').trim();
+  let provider = 'scraperapi';
+  let apiKey = entry;
 
-  if (options.render) {
-    params.set('render', 'true');
-  } else {
-    params.set('keep_headers', 'true');
+  const prefixMatch = entry.match(/^(scraperapi|scrapedo|scrapingbee|zenrows|webscrapingai)\s*:\s*(.+)$/i);
+  if (prefixMatch) {
+    provider = prefixMatch[1].toLowerCase();
+    apiKey = prefixMatch[2].trim();
   }
 
-  const forwardHeaders = options.render
+  let endpointUrl = '';
+  let forwardHeaders = options.render
     ? {}
     : buildTruthSocialHeaders(options.userAgent, options.cookies, options.isApi !== false);
 
+  if (provider === 'scrapedo') {
+    const params = new URLSearchParams({ token: apiKey, url: targetUrl });
+    if (options.render) params.set('render', 'true');
+    endpointUrl = `https://api.scrape.do/?${params.toString()}`;
+    forwardHeaders = {};
+  } else if (provider === 'scrapingbee') {
+    const params = new URLSearchParams({
+      api_key: apiKey,
+      url: targetUrl,
+      render_js: options.render ? 'true' : 'false',
+      country_code: 'us',
+    });
+    endpointUrl = `https://app.scrapingbee.com/api/v1/?${params.toString()}`;
+    forwardHeaders = {};
+  } else if (provider === 'zenrows') {
+    const params = new URLSearchParams({
+      apikey: apiKey,
+      url: targetUrl,
+      js_render: options.render ? 'true' : 'false',
+    });
+    endpointUrl = `https://api.zenrows.com/v1/?${params.toString()}`;
+    forwardHeaders = {};
+  } else if (provider === 'webscrapingai') {
+    const params = new URLSearchParams({
+      api_key: apiKey,
+      url: targetUrl,
+      js: options.render ? 'true' : 'false',
+      proxy: 'datacenter',
+    });
+    endpointUrl = `https://api.webscraping.ai/html?${params.toString()}`;
+    forwardHeaders = {};
+  } else {
+    const params = new URLSearchParams({
+      api_key: apiKey,
+      url: targetUrl,
+      country_code: 'us',
+      device_type: 'desktop',
+    });
+    if (options.premium) {
+      params.set('premium', 'true');
+    }
+    if (options.render) {
+      params.set('render', 'true');
+    } else {
+      params.set('keep_headers', 'true');
+    }
+    endpointUrl = `https://api.scraperapi.com/?${params.toString()}`;
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(`https://api.scraperapi.com/?${params.toString()}`, {
+    const res = await fetch(endpointUrl, {
       method: 'GET',
       headers: forwardHeaders,
       signal: controller.signal,
     });
     const text = await res.text();
+    const hasTargetStatusHeader = Boolean(
+      res.headers.get('sa-statuscode') || res.headers.get('x-final-url') || provider !== 'scraperapi'
+    );
+    const providerLabel = provider === 'scraperapi' ? 'Proxy API' : provider.toUpperCase();
     return {
       status: res.status,
       text,
-      usedRender: Boolean(options.render),
-      source: options.render ? 'CF Bypass' : 'Proxy API',
+      hasTargetStatusHeader,
+      source: options.render
+        ? `CF Render (${providerLabel})`
+        : options.premium
+          ? 'Residential IP'
+          : providerLabel,
     };
   } finally {
     clearTimeout(timer);
@@ -177,7 +241,7 @@ async function singleScraperAttempt(apiKey, targetUrl, timeoutMs, options = {}) 
 }
 
 /**
- * Direct HTTPS request tunneled through a Custom HTTP/HTTPS Proxy (zero dependencies)
+ * Direct HTTPS request tunneled through a Custom HTTP/HTTPS Proxy (zero external dependencies)
  */
 function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -271,7 +335,7 @@ function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) 
               done(null, {
                 status: upstreamRes.statusCode || 500,
                 text: decodedBuf.toString('utf8'),
-                usedRender: false,
+                hasTargetStatusHeader: true,
                 mode: 'custom_proxy',
                 source: 'Custom Proxy',
               });
@@ -297,13 +361,15 @@ function fetchViaCustomHttpProxy(targetUrl, proxyUrl, customHeaders, timeoutMs) 
 }
 
 /**
- * Multi-tier Cloudflare-aware verifier (Strictly < 9.0s total for Netlify)
+ * Multi-tier Cloudflare-aware verifier with strict < 8.6s cumulative budget
  */
-async function verifyTruthSocialAccount(apiKey, username, options = {}) {
+async function verifyTruthSocialAccount(apiKeys, username, options = {}, startTime = Date.now()) {
   const apiUrl = `https://truthsocial.com/api/v1/accounts/lookup?acct=${encodeURIComponent(username)}`;
   const profileUrl = `https://truthsocial.com/@${encodeURIComponent(username)}`;
   const mode = options.engineMode || 'auto';
   const allowRetry = options.autoRetry !== false;
+
+  const remainingMs = () => Math.max(0, 8600 - (Date.now() - startTime));
 
   // Custom Proxy Mode (from Admin Panel)
   if (mode === 'custom_proxy') {
@@ -314,81 +380,143 @@ async function verifyTruthSocialAccount(apiKey, username, options = {}) {
       apiUrl,
       options.proxy,
       { Cookie: options.cookies, 'User-Agent': options.userAgent },
-      8000
+      Math.min(8000, remainingMs())
     );
   }
 
   let lastResult = null;
   let lastError = null;
 
-  // Tier 0: Direct browser-header lookup (0 credits, 1.4s max)
-  if (mode === 'auto' || mode === 'economy') {
-    try {
-      const directRes = await directBrowserAttempt(apiUrl, 1400, options);
-      const isJson = directRes.text && directRes.text.trim().startsWith('{');
-      if ((directRes.status === 200 && isJson) || directRes.status === 404 || directRes.status === 410) {
-        return { ...directRes, mode: 'api' };
+  // Loop through configured API keys (supports automatic failover if Key #1 runs out of credits)
+  for (let k = 0; k < apiKeys.length; k++) {
+    const currentKey = apiKeys[k];
+    if (remainingMs() < 1200) break;
+
+    // Tier 1: Fast 1-Credit Desktop Lookup
+    if (mode !== 'cf_bypass') {
+      try {
+        const res1 = await singleScraperAttempt(currentKey, apiUrl, Math.min(2400, remainingMs()), {
+          ...options,
+          premium: false,
+          render: false,
+          isApi: true,
+        });
+
+        const gatewayErr =
+          res1.status === 403 || res1.status === 429
+            ? detectScraperGatewayError(res1.text, res1.hasTargetStatusHeader)
+            : null;
+
+        if (res1.status === 401 || (gatewayErr && gatewayErr.isCreditExhausted)) {
+          lastResult = {
+            ...res1,
+            mode: 'api',
+            exhaustedKey: currentKey,
+            gatewayError: gatewayErr ? gatewayErr.message : 'Invalid API Key (401)',
+          };
+          continue; // Immediately try next key in pool!
+        }
+
+        const isJsonBody = res1.text && res1.text.trim().startsWith('{');
+        if (
+          (res1.status === 200 && isJsonBody) ||
+          res1.status === 404 ||
+          res1.status === 410
+        ) {
+          return { ...res1, mode: 'api' };
+        }
+        lastResult = { ...res1, mode: 'api' };
+      } catch (err) {
+        lastError = err;
+        if (!allowRetry) break;
       }
-    } catch {
-      // Fall through to ScraperAPI immediately
     }
-  }
 
-  // Tier 1: ScraperAPI Desktop Lookup with full browser headers (1 credit, 2.6s max)
-  if (mode !== 'cf_bypass') {
-    try {
-      const res1 = await singleScraperAttempt(apiKey, apiUrl, 2600, {
-        ...options,
-        render: false,
-        isApi: true,
-      });
-      const isJsonBody = res1.text && res1.text.trim().startsWith('{');
-      if (
-        (res1.status === 200 && isJsonBody) ||
-        res1.status === 404 ||
-        res1.status === 410 ||
-        res1.status === 401 ||
-        res1.status === 429
-      ) {
-        return { ...res1, mode: 'api' };
+    if (!allowRetry && mode !== 'cf_bypass') break;
+
+    // Tier 2: Residential IP (premium=true) API Lookup (for ScraperAPI keys)
+    const isScraperApiKey = !/^(scrapedo|scrapingbee|zenrows|webscrapingai)\s*:/i.test(currentKey);
+    if (isScraperApiKey && mode !== 'economy' && remainingMs() > 1800) {
+      try {
+        const res2 = await singleScraperAttempt(currentKey, apiUrl, Math.min(3400, remainingMs()), {
+          ...options,
+          premium: true,
+          render: false,
+          isApi: true,
+        });
+
+        const gatewayErr2 =
+          res2.status === 403 || res2.status === 429
+            ? detectScraperGatewayError(res2.text, res2.hasTargetStatusHeader)
+            : null;
+
+        if (res2.status === 401 || (gatewayErr2 && gatewayErr2.isCreditExhausted)) {
+          lastResult = {
+            ...res2,
+            mode: 'api',
+            exhaustedKey: currentKey,
+            gatewayError: gatewayErr2 ? gatewayErr2.message : 'Invalid API Key (401)',
+          };
+          continue;
+        }
+
+        const isJsonBody2 = res2.text && res2.text.trim().startsWith('{');
+        if (
+          (res2.status === 200 && isJsonBody2) ||
+          res2.status === 404 ||
+          res2.status === 410
+        ) {
+          return { ...res2, mode: 'api' };
+        }
+        lastResult = { ...res2, mode: 'api' };
+      } catch (err) {
+        lastError = err;
       }
-      lastResult = { ...res1, mode: 'api' };
-    } catch (err) {
-      lastError = err;
-      if (!allowRetry) throw err;
     }
-  }
 
-  if (!allowRetry && mode !== 'cf_bypass') {
-    if (lastResult) return lastResult;
-    throw lastError || new Error('Request failed');
-  }
+    // Tier 3: Headless Chrome JS Render fallback
+    if (remainingMs() > 2200) {
+      try {
+        const res3 = await singleScraperAttempt(currentKey, profileUrl, Math.min(4400, remainingMs()), {
+          ...options,
+          premium: false,
+          render: true,
+          isApi: false,
+        });
 
-  // Tier 2: Chrome JS Render Cloudflare Bypass (4.8s in auto mode, 8.6s in cf_bypass mode)
-  const renderTimeout = mode === 'cf_bypass' ? 8600 : 4800;
-  try {
-    const res2 = await singleScraperAttempt(apiKey, profileUrl, renderTimeout, {
-      ...options,
-      render: true,
-      isApi: false,
-    });
+        const gatewayErr3 =
+          res3.status === 403 || res3.status === 429
+            ? detectScraperGatewayError(res3.text, res3.hasTargetStatusHeader)
+            : null;
 
-    if (
-      res2.status === 200 ||
-      res2.status === 404 ||
-      res2.status === 410 ||
-      res2.status === 401 ||
-      res2.status === 429
-    ) {
-      return { ...res2, mode: 'html' };
+        if (res3.status === 401 || (gatewayErr3 && gatewayErr3.isCreditExhausted)) {
+          lastResult = {
+            ...res3,
+            mode: 'html',
+            exhaustedKey: currentKey,
+            gatewayError: gatewayErr3 ? gatewayErr3.message : 'Invalid API Key (401)',
+          };
+          continue;
+        }
+
+        if (
+          res3.status === 200 ||
+          res3.status === 404 ||
+          res3.status === 410
+        ) {
+          return { ...res3, mode: 'html' };
+        }
+        lastResult = { ...res3, mode: 'html' };
+      } catch (err) {
+        lastError = err;
+      }
     }
-    lastResult = { ...res2, mode: 'html' };
-  } catch (err) {
-    lastError = err;
+
+    break;
   }
 
   if (lastResult) return lastResult;
-  throw lastError || new Error('Cloudflare bypass timed out — switch to 1x speed');
+  throw lastError || new Error('Cloudflare bypass timed out — retry at 1x speed');
 }
 
 /**
@@ -397,7 +525,6 @@ async function verifyTruthSocialAccount(apiKey, username, options = {}) {
 function parseProfileHtml(html, username, latencyMs) {
   const lower = (html || '').toLowerCase();
 
-  // Detect Cloudflare challenge / block pages accurately (never mark as suspended)
   if (
     lower.includes('just a moment...') ||
     lower.includes('attention required! | cloudflare') ||
@@ -406,11 +533,10 @@ function parseProfileHtml(html, username, latencyMs) {
     lower.includes('cf-error-details') ||
     lower.includes('enable javascript and cookies to continue')
   ) {
-    const msg = 'Blocked by Cloudflare (403) — Try 1x Speed or CF Bypass Mode';
+    const msg = 'Blocked by Cloudflare (403) — Try 1x Speed or Residential Proxy';
     return { username, status: 'error', httpStatus: 403, latencyMs, reason: msg, detail: msg, details: msg };
   }
 
-  // Detect explicit suspension or not-found notices
   if (
     lower.includes('account suspended') ||
     lower.includes('has been suspended') ||
@@ -423,7 +549,6 @@ function parseProfileHtml(html, username, latencyMs) {
     return { username, status: 'suspended', httpStatus: 200, latencyMs, detail: msg, details: msg };
   }
 
-  // Check og:title or <title> for @username
   const ogMatch =
     html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
     html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i);
@@ -476,23 +601,27 @@ exports.handler = async (event) => {
       '';
 
     username = extractUsername(rawTarget);
-
     if (!username) {
-      const msg = 'Invalid username or profile link';
       return jsonResponse({
         username: '',
         status: 'error',
-        httpStatus: 0,
+        httpStatus: 400,
         latencyMs: Date.now() - start,
-        reason: msg,
-        detail: msg,
-        details: msg,
+        reason: 'Invalid username or profile link',
+        detail: 'Invalid username or profile link',
+        details: 'Invalid username or profile link',
       });
     }
 
-    const apiKey = (body.apiKey || process.env.SCRAPER_API_KEY || '').trim();
-    if (!apiKey && body.engineMode !== 'custom_proxy') {
-      const msg = 'Missing SCRAPER_API_KEY in Netlify';
+    const rawKeyList = Array.isArray(body.apiKeys)
+      ? body.apiKeys
+      : String(body.apiKey || process.env.SCRAPER_API_KEYS || process.env.SCRAPER_API_KEY || '')
+          .split(/[\r\n,]+/)
+          .map((k) => k.trim())
+          .filter(Boolean);
+
+    if (rawKeyList.length === 0 && body.engineMode !== 'custom_proxy') {
+      const msg = 'Missing API Key(s) — Add free key in Admin Panel (5x Logo Click)';
       return jsonResponse({
         username,
         status: 'error',
@@ -504,18 +633,24 @@ exports.handler = async (event) => {
       });
     }
 
-    const result = await verifyTruthSocialAccount(apiKey, username, {
-      proxy: body.proxy,
-      cookies: body.cookies,
-      userAgent: body.userAgent,
-      autoRetry: body.autoRetry,
-      engineMode: body.engineMode,
-    });
+    const keysToTry = body.engineMode === 'custom_proxy' ? [''] : rawKeyList.slice(0, 3);
+    const result = await verifyTruthSocialAccount(
+      keysToTry,
+      username,
+      {
+        proxy: body.proxy,
+        cookies: body.cookies,
+        userAgent: body.userAgent,
+        autoRetry: body.autoRetry,
+        engineMode: body.engineMode,
+      },
+      start
+    );
 
     const latencyMs = Date.now() - start;
     const code = result.status;
+    const exhaustedKey = result.exhaustedKey || null;
 
-    // 200 OK
     if (code === 200) {
       if (result.mode === 'html') {
         return jsonResponse(parseProfileHtml(result.text, username, latencyMs));
@@ -534,11 +669,12 @@ exports.handler = async (event) => {
             details: msg,
           });
         }
-
         if (data.id || data.username) {
-          const followers = typeof data.followers_count === 'number' ? data.followers_count : 0;
-          const tag = result.source || 'Verified';
-          const msg = `Live — @${data.username || username} (${followers.toLocaleString()} followers • ${tag})`;
+          const followers =
+            typeof data.followers_count === 'number'
+              ? ` • ${data.followers_count.toLocaleString()} followers`
+              : '';
+          const msg = `Live — @${data.username || username}${followers}`;
           return jsonResponse({
             username: data.username || username,
             status: 'live',
@@ -548,37 +684,11 @@ exports.handler = async (event) => {
             details: msg,
           });
         }
-
-        if (typeof data.error === 'string' && data.error.toLowerCase().includes('not found')) {
-          const msg = 'Suspended / Not Found (API)';
-          return jsonResponse({
-            username,
-            status: 'suspended',
-            httpStatus: code,
-            latencyMs,
-            detail: msg,
-            details: msg,
-          });
-        }
       }
 
-      if (result.text && result.text.includes('<html')) {
-        return jsonResponse(parseProfileHtml(result.text, username, latencyMs));
-      }
-
-      const msg = 'Cloudflare Challenge (Click Retry)';
-      return jsonResponse({
-        username,
-        status: 'error',
-        httpStatus: code,
-        latencyMs,
-        reason: msg,
-        detail: msg,
-        details: msg,
-      });
+      return jsonResponse(parseProfileHtml(result.text, username, latencyMs));
     }
 
-    // 404 / 410: Suspended or deleted
     if (code === 404 || code === 410) {
       const msg = code === 410 ? 'Suspended / Gone (410)' : 'Suspended / Not Found (404)';
       return jsonResponse({
@@ -591,45 +701,48 @@ exports.handler = async (event) => {
       });
     }
 
-    // 401: Invalid Key
     if (code === 401) {
-      const msg = 'Invalid ScraperAPI Key (401)';
+      const msg = 'Invalid API Key (401) — Auto-skipped';
       return jsonResponse({
         username,
         status: 'error',
         httpStatus: code,
         latencyMs,
+        exhaustedKey,
         reason: msg,
         detail: msg,
         details: msg,
       });
     }
 
-    // 403: Cloudflare WAF or ScraperAPI Account Notice
     if (code === 403) {
-      const scraperMsg = extractScraperApiError(result.text);
-      const msg = scraperMsg
-        ? `ScraperAPI Notice: ${scraperMsg}`
-        : 'Blocked by Cloudflare (403) — Try CF Bypass Mode in Admin';
+      const gatewayInfo =
+        result.gatewayError ||
+        detectScraperGatewayError(result.text, result.hasTargetStatusHeader)?.message;
+      const msg = gatewayInfo || 'Blocked by Cloudflare (403) — Try 1x Speed or New Key';
       return jsonResponse({
         username,
         status: 'error',
         httpStatus: code,
         latencyMs,
+        exhaustedKey,
         reason: msg,
         detail: msg,
         details: msg,
       });
     }
 
-    // 429: Rate limit / Concurrency limit
     if (code === 429) {
-      const msg = 'Rate Limit / Max 5 Threads Reached (429) — Use 1x Speed';
+      const gatewayInfo =
+        result.gatewayError ||
+        detectScraperGatewayError(result.text, result.hasTargetStatusHeader)?.message;
+      const msg = gatewayInfo || 'Rate / Credit Limit (429) — Rotating Next Key';
       return jsonResponse({
         username,
         status: 'error',
         httpStatus: code,
         latencyMs,
+        exhaustedKey,
         reason: msg,
         detail: msg,
         details: msg,
@@ -647,7 +760,10 @@ exports.handler = async (event) => {
       details: msg,
     });
   } catch (err) {
-    const msg = err.name === 'AbortError' ? 'API timeout (retry at 1x speed)' : err.message || 'API request error';
+    const msg =
+      err.name === 'AbortError'
+        ? 'API timeout (retry at 1x speed)'
+        : err.message || 'API request error';
     return jsonResponse({
       username,
       status: 'error',
