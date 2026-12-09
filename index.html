@@ -574,8 +574,8 @@
               <div>
                 <label class="text-xs font-bold text-slate-300 block mb-1.5">Verification Engine Mode</label>
                 <select id="admEngineMode" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-rose-500">
-                  <option value="auto">Auto Smart (1-Credit → Residential IP → Chrome)</option>
-                  <option value="cf_bypass">CF Bypass Mode (Residential IP + Chrome)</option>
+                  <option value="auto">Auto Smart (Residential IP → Chrome)</option>
+                  <option value="cf_bypass">CF Bypass Mode (Residential IP Pro)</option>
                   <option value="economy">Economy CF Bypass (Chrome Render Only)</option>
                   <option value="custom_proxy">Custom Proxy + Cookies Tunnel</option>
                 </select>
@@ -601,8 +601,8 @@
                   <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono-code text-emerald-400"><span id="admKeyPoolCount">0</span> active keys</span>
                 </div>
               </div>
-              <textarea id="admApiKey" rows="4" oninput="updateApiKeyPoolBadge()" placeholder="Paste 1 to 100+ free API keys (one per line):&#10;your_scraperapi_key_1&#10;scrapedo:your_scrapedo_token&#10;scrapingbee:your_scrapingbee_key&#10;zenrows:your_zenrows_key&#10;webscrapingai:your_webscrapingai_key" class="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs font-mono-code text-white placeholder-slate-600 outline-none focus:border-rose-500 transition"></textarea>
-              <p class="mt-1 text-[11px] text-slate-500">Supports <span class="text-slate-300">ScraperAPI</span> (no prefix), <span class="text-slate-300">scrapedo:</span>, <span class="text-slate-300">scrapingbee:</span>, <span class="text-slate-300">zenrows:</span> &amp; <span class="text-slate-300">webscrapingai:</span> — automatically skips exhausted keys.</p>
+              <textarea id="admApiKey" rows="4" oninput="updateApiKeyPoolBadge()" placeholder="Paste 1 to 100+ free API keys (one per line):&#10;your_scraperapi_key_1&#10;7ff0acf4-ef01-4e51-a138-7b7b1679ddb0&#10;scrapedo:your_scrapedo_token&#10;scrapingbee:your_scrapingbee_key&#10;zenrows:your_zenrows_key" class="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs font-mono-code text-white placeholder-slate-600 outline-none focus:border-rose-500 transition"></textarea>
+              <p class="mt-1 text-[11px] text-slate-500">Auto-detects <span class="text-slate-300">ScraperAPI</span> &amp; <span class="text-slate-300">WebScraping.AI</span> (UUID) automatically, plus <span class="text-slate-300">scrapedo:</span>, <span class="text-slate-300">scrapingbee:</span> &amp; <span class="text-slate-300">zenrows:</span>.</p>
             </div>
 
             <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -1691,12 +1691,14 @@
       const endpoint = adminConfig.endpointUrl || DEFAULT_API_ENDPOINT;
       const selectedProxy = getNextAdminProxy();
       const rotatedKeys = getRotatedKeyBatch(3);
+      const totalConfiguredKeys = (adminConfig.apiKey || '').split(/[\r\n,]+/).map(k => k.trim()).filter(Boolean).length;
 
       try {
         const payload = {
           username: item.username,
           url: item.url,
           engineMode: adminConfig.engineMode,
+          hasAdminKeys: totalConfiguredKeys > 0,
           apiKeys: rotatedKeys.length > 0 ? rotatedKeys : undefined,
           proxy: selectedProxy || undefined,
           cookies: adminConfig.cookies || undefined,
