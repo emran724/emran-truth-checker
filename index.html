@@ -1,2908 +1,1438 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Truth Social Checker — Live &amp; Suspended Verifier</title>
-
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Truth Social — Live &amp; Suspended Account Verifier</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+            colors: {
+              truth: {
+                500: '#6366f1',
+                600: '#5448EE',
+                700: '#4338ca',
+              },
+              surface: {
+                950: '#07090f',
+                900: '#0c101b',
+                850: '#111726',
+                800: '#161e31',
+              },
+            },
           },
         },
-      },
-    };
-  </script>
-
-  <style>
-    :root,
-    [data-theme="crimson"] {
-      --bg-base: #07080d;
-      --header-bg: rgba(7, 8, 13, 0.88);
-      --header-bg-scrolled: rgba(7, 8, 13, 0.96);
-      --glow-1: rgba(244, 63, 94, 0.14);
-      --glow-2: rgba(225, 29, 72, 0.10);
-      --glow-3: rgba(159, 18, 57, 0.12);
-      --accent-from: #f43f5e;
-      --accent-to: #e11d48;
-      --accent-glow: rgba(244, 63, 94, 0.34);
-      --accent-text: #fb7185;
-      --accent-border: rgba(244, 63, 94, 0.42);
-      --accent-soft: rgba(244, 63, 94, 0.14);
-    }
-
-    /* Top Header Styling & 120fps GPU Ultra-Fluid Pipeline */
-    #topChromeWrapper {
-      background-color: var(--header-bg);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      transform: translate3d(0, 0, 0);
-      backface-visibility: hidden;
-    }
-
-    .truth-brand-badge {
-      background: linear-gradient(135deg, #5448ee 0%, #2563eb 100%);
-      box-shadow: 0 8px 22px -6px rgba(84, 72, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transform: translate3d(0, 0, 0);
-      will-change: transform, filter;
-    }
-
-    .truth-brand-badge:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 10px 26px -5px rgba(84, 72, 238, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-    }
-
-    button,
-    a,
-    input,
-    textarea {
-      transition:
-        background-color 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-        color 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.15s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.14s ease;
-    }
-
-    .theme-btn-primary {
-      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
-      box-shadow: 0 8px 24px -6px var(--accent-glow);
-      transform: translate3d(0, 0, 0);
-      will-change: transform, box-shadow;
-    }
-
-    .theme-btn-primary:hover:not(:disabled) {
-      filter: brightness(1.08);
-      transform: translate3d(0, -1px, 0);
-      box-shadow: 0 12px 28px -6px var(--accent-glow);
-    }
-
-    .theme-btn-primary:active:not(:disabled) {
-      transform: scale3d(0.98, 0.98, 1);
-    }
-
-    .theme-accent-text {
-      color: var(--accent-text);
-    }
-
-    /* 120fps Auto Color-Shifting Animated Progress Bar */
-    @keyframes progressAutoColorShift {
-      0% {
-        background-position: 0% 50%;
+      };
+    </script>
+    <style>
+      body {
+        background-color: #07090f;
+        color: #f8fafc;
+        background-image:
+          radial-gradient(circle at 12% 0%, rgba(84, 72, 238, 0.14), transparent 34%),
+          radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.08), transparent 30%);
       }
-      100% {
-        background-position: 200% 50%;
+      ::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
       }
-    }
-
-    .theme-progress-fill {
-      background: linear-gradient(
-        90deg,
-        #f43f5e 0%,
-        #f59e0b 25%,
-        #10b981 50%,
-        #3b82f6 75%,
-        #f43f5e 100%
-      );
-      background-size: 200% 100%;
-      animation: progressAutoColorShift 2.6s linear infinite;
-      box-shadow: 0 0 14px -2px rgba(16, 185, 129, 0.45);
-      transform: translate3d(0, 0, 0);
-      will-change: width, background-position;
-      transition: width 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* 120fps Glassmorphic Spring Dropdowns */
-    .custom-dropdown-menu {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transform: translate3d(0, -6px, 0) scale3d(0.97, 0.97, 1);
-      transform-origin: top left;
-      backface-visibility: hidden;
-      will-change: transform, opacity;
-      transition:
-        opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-        visibility 0.12s;
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-    }
-
-    .custom-dropdown-menu.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
-    }
-
-    .dropdown-option-item {
-      border: 1px solid transparent;
-      transform: translate3d(0, 0, 0);
-      will-change: transform, background-color;
-      transition:
-        background-color 0.12s ease,
-        border-color 0.12s ease,
-        transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .dropdown-option-item:hover {
-      background-color: rgba(30, 41, 59, 0.65);
-      transform: translate3d(3px, 0, 0);
-    }
-
-    .dropdown-option-item.active-option {
-      background-color: var(--accent-soft);
-      border-color: var(--accent-border);
-    }
-
-    /* 120fps Stat Cards Spring Hover & Counter Pop */
-    .stat-card-animated {
-      transform: translate3d(0, 0, 0);
-      backface-visibility: hidden;
-      will-change: transform, box-shadow;
-      transition:
-        transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.16s ease,
-        background 0.16s ease,
-        box-shadow 0.16s ease;
-    }
-
-    .stat-card-animated:hover {
-      transform: translate3d(0, -3px, 0);
-      box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.75);
-    }
-
-    .stat-card-live {
-      background: linear-gradient(145deg, rgba(16, 185, 129, 0.08) 0%, rgba(12, 14, 22, 0.94) 65%);
-    }
-
-    .stat-card-suspended {
-      background: linear-gradient(145deg, rgba(244, 63, 94, 0.08) 0%, rgba(12, 14, 22, 0.94) 65%);
-    }
-
-    .stat-card-error {
-      background: linear-gradient(145deg, rgba(245, 158, 11, 0.08) 0%, rgba(12, 14, 22, 0.94) 65%);
-    }
-
-    .stat-card-animated:hover .stat-icon-box {
-      transform: scale3d(1.1, 1.1, 1) rotate(-4deg);
-    }
-
-    .stat-icon-box {
-      transform: translate3d(0, 0, 0);
-      will-change: transform;
-      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes statPop {
-      0% { transform: scale3d(1, 1, 1); }
-      45% { transform: scale3d(1.13, 1.13, 1); }
-      100% { transform: scale3d(1, 1, 1); }
-    }
-
-    .stat-pop {
-      animation: statPop 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes modalSpring {
-      0% { opacity: 0; transform: scale3d(0.96, 0.96, 1) translate3d(0, 6px, 0); }
-      100% { opacity: 1; transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
-    }
-
-    .modal-spring {
-      backface-visibility: hidden;
-      will-change: transform, opacity;
-      animation: modalSpring 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    #filterActivePill {
-      will-change: transform, width;
-      transition:
-        transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-        width 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-        background 0.16s ease;
-    }
-
-    #resultsTableBody tr {
-      content-visibility: auto;
-      contain-intrinsic-size: 46px;
-    }
-
-    [data-theme="emerald"] {
-      --bg-base: #050a09;
-      --header-bg: rgba(5, 10, 9, 0.88);
-      --header-bg-scrolled: rgba(5, 10, 9, 0.96);
-      --glow-1: rgba(16, 185, 129, 0.14);
-      --glow-2: rgba(5, 150, 105, 0.10);
-      --glow-3: rgba(6, 95, 70, 0.12);
-      --accent-from: #10b981;
-      --accent-to: #059669;
-      --accent-glow: rgba(16, 185, 129, 0.32);
-      --accent-text: #34d399;
-      --accent-border: rgba(16, 185, 129, 0.42);
-      --accent-soft: rgba(16, 185, 129, 0.14);
-    }
-
-    [data-theme="cobalt"] {
-      --bg-base: #060911;
-      --header-bg: rgba(6, 9, 17, 0.88);
-      --header-bg-scrolled: rgba(6, 9, 17, 0.96);
-      --glow-1: rgba(59, 130, 246, 0.15);
-      --glow-2: rgba(37, 99, 235, 0.11);
-      --glow-3: rgba(29, 78, 216, 0.12);
-      --accent-from: #3b82f6;
-      --accent-to: #2563eb;
-      --accent-glow: rgba(59, 130, 246, 0.34);
-      --accent-text: #60a5fa;
-      --accent-border: rgba(59, 130, 246, 0.42);
-      --accent-soft: rgba(59, 130, 246, 0.14);
-    }
-
-    [data-theme="amethyst"] {
-      --bg-base: #08070e;
-      --header-bg: rgba(8, 7, 14, 0.88);
-      --header-bg-scrolled: rgba(8, 7, 14, 0.96);
-      --glow-1: rgba(168, 85, 247, 0.15);
-      --glow-2: rgba(147, 51, 234, 0.11);
-      --glow-3: rgba(107, 33, 168, 0.12);
-      --accent-from: #a855f7;
-      --accent-to: #9333ea;
-      --accent-glow: rgba(168, 85, 247, 0.34);
-      --accent-text: #c084fc;
-      --accent-border: rgba(168, 85, 247, 0.42);
-      --accent-soft: rgba(168, 85, 247, 0.14);
-    }
-
-    [data-theme="gold"] {
-      --bg-base: #0a0906;
-      --header-bg: rgba(10, 9, 6, 0.88);
-      --header-bg-scrolled: rgba(10, 9, 6, 0.96);
-      --glow-1: rgba(245, 158, 11, 0.14);
-      --glow-2: rgba(217, 119, 6, 0.10);
-      --glow-3: rgba(180, 83, 9, 0.12);
-      --accent-from: #f59e0b;
-      --accent-to: #d97706;
-      --accent-glow: rgba(217, 119, 6, 0.32);
-      --accent-text: #fbbf24;
-      --accent-border: rgba(245, 158, 11, 0.42);
-      --accent-soft: rgba(245, 158, 11, 0.14);
-    }
-
-    html {
-      scroll-behavior: smooth;
-      overflow-x: clip;
-    }
-
-    body {
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 15% 10%, var(--glow-1), transparent 38%),
-        radial-gradient(circle at 85% 18%, var(--glow-2), transparent 40%),
-        radial-gradient(circle at 50% 95%, var(--glow-3), transparent 44%);
-      color: #f1f5f9;
-      font-family: 'Inter', sans-serif;
-      overflow-x: clip;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      transition: background-color 0.35s ease;
-    }
-
-    /* Fixed Top Header Elevation & 60fps GPU Smoothness */
-    #topChromeWrapper {
-      background-color: var(--header-bg);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-      transform: translate3d(0, 0, 0);
-      backface-visibility: hidden;
-      will-change: background-color, box-shadow;
-      transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    }
-
-    #topChromeWrapper.header-elevated {
-      background-color: var(--header-bg-scrolled);
-      box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.85);
-    }
-
-    .truth-brand-badge {
-      background: linear-gradient(135deg, #5448ee 0%, #2563eb 100%);
-      box-shadow: 0 8px 22px -6px rgba(84, 72, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-
-    .truth-brand-badge:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 10px 26px -5px rgba(84, 72, 238, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-    }
-
-    [data-theme="emerald"] {
-      --bg-base: #050a09;
-      --glow-1: rgba(16, 185, 129, 0.14);
-      --glow-2: rgba(5, 150, 105, 0.10);
-      --glow-3: rgba(6, 95, 70, 0.12);
-      --accent-from: #10b981;
-      --accent-to: #059669;
-      --accent-glow: rgba(16, 185, 129, 0.32);
-      --accent-text: #34d399;
-      --accent-border: rgba(16, 185, 129, 0.42);
-      --accent-soft: rgba(16, 185, 129, 0.14);
-    }
-
-    [data-theme="cobalt"] {
-      --bg-base: #060911;
-      --glow-1: rgba(59, 130, 246, 0.15);
-      --glow-2: rgba(37, 99, 235, 0.11);
-      --glow-3: rgba(29, 78, 216, 0.12);
-      --accent-from: #3b82f6;
-      --accent-to: #2563eb;
-      --accent-glow: rgba(59, 130, 246, 0.34);
-      --accent-text: #60a5fa;
-      --accent-border: rgba(59, 130, 246, 0.42);
-      --accent-soft: rgba(59, 130, 246, 0.14);
-    }
-
-    [data-theme="amethyst"] {
-      --bg-base: #08070e;
-      --glow-1: rgba(168, 85, 247, 0.15);
-      --glow-2: rgba(147, 51, 234, 0.11);
-      --glow-3: rgba(107, 33, 168, 0.12);
-      --accent-from: #a855f7;
-      --accent-to: #9333ea;
-      --accent-glow: rgba(168, 85, 247, 0.34);
-      --accent-text: #c084fc;
-      --accent-border: rgba(168, 85, 247, 0.42);
-      --accent-soft: rgba(168, 85, 247, 0.14);
-    }
-
-    [data-theme="gold"] {
-      --bg-base: #0a0906;
-      --glow-1: rgba(245, 158, 11, 0.14);
-      --glow-2: rgba(217, 119, 6, 0.10);
-      --glow-3: rgba(180, 83, 9, 0.12);
-      --accent-from: #f59e0b;
-      --accent-to: #d97706;
-      --accent-glow: rgba(217, 119, 6, 0.32);
-      --accent-text: #fbbf24;
-      --accent-border: rgba(245, 158, 11, 0.42);
-      --accent-soft: rgba(245, 158, 11, 0.14);
-    }
-
-    html {
-      scroll-behavior: smooth;
-      overflow-x: clip;
-    }
-
-    body {
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 15% 10%, var(--glow-1), transparent 38%),
-        radial-gradient(circle at 85% 18%, var(--glow-2), transparent 40%),
-        radial-gradient(circle at 50% 95%, var(--glow-3), transparent 44%);
-      color: #f1f5f9;
-      font-family: 'Inter', sans-serif;
-      overflow-x: clip;
-      -webkit-font-smoothing: antialiased;
-    /* Top Header Styling & 60fps GPU Smoothness */
-    #topChromeWrapper {
-      background-color: var(--header-bg);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
-    }
-
-    .truth-brand-badge {
-      background: linear-gradient(135deg, #5448ee 0%, #2563eb 100%);
-      box-shadow: 0 8px 22px -6px rgba(84, 72, 238, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-
-    .truth-brand-badge:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 10px 26px -5px rgba(84, 72, 238, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-    }
-
-    button,
-    a,
-    input,
-    textarea {
-      transition:
-        background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.2s ease;
-    }
-
-    .theme-btn-primary {
-      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
-      box-shadow: 0 8px 24px -6px var(--accent-glow);
-    }
-
-    .theme-btn-primary:hover:not(:disabled) {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-      box-shadow: 0 12px 28px -6px var(--accent-glow);
-    }
-
-    .theme-btn-primary:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-
-    .theme-accent-text {
-      color: var(--accent-text);
-    }
-
-    /* Auto Color-Shifting Animated Progress Bar */
-    @keyframes progressAutoColorShift {
-      0% {
-        background-position: 0% 50%;
+      ::-webkit-scrollbar-track {
+        background: #0c101b;
       }
-      100% {
-        background-position: 200% 50%;
+      ::-webkit-scrollbar-thumb {
+        background: #232e47;
+        border-radius: 9999px;
       }
-    }
-
-    .theme-progress-fill {
-      background: linear-gradient(
-        90deg,
-        #f43f5e 0%,
-        #f59e0b 25%,
-        #10b981 50%,
-        #3b82f6 75%,
-        #f43f5e 100%
-      );
-      background-size: 200% 100%;
-      animation: progressAutoColorShift 3.2s linear infinite;
-      box-shadow: 0 0 14px -2px rgba(16, 185, 129, 0.45);
-      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* Glassmorphic Spring Dropdowns */
-    .custom-dropdown-menu {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transform: translateY(-8px) scale(0.96);
-      transform-origin: top left;
-      transition:
-        opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        visibility 0.18s;
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-    }
-
-    .custom-dropdown-menu.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: translateY(0) scale(1);
-    }
-
-    .dropdown-option-item {
-      border: 1px solid transparent;
-      transition:
-        background-color 0.16s ease,
-        border-color 0.16s ease,
-        transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .dropdown-option-item:hover {
-      background-color: rgba(30, 41, 59, 0.65);
-      transform: translateX(3px);
-    }
-
-    .dropdown-option-item.active-option {
-      background-color: var(--accent-soft);
-      border-color: var(--accent-border);
-    }
-
-    /* Stat Cards Spring Hover & Counter Pop */
-    .stat-card-animated {
-      transition:
-        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.25s ease,
-        background 0.25s ease,
-        box-shadow 0.25s ease;
-    }
-
-    .stat-card-animated:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.75);
-    }
-
-    .stat-card-live {
-      background: linear-gradient(145deg, rgba(16, 185, 129, 0.08) 0%, rgba(12, 14, 22, 0.94) 65%);
-    }
-
-    .stat-card-suspended {
-      background: linear-gradient(145deg, rgba(244, 63, 94, 0.08) 0%, rgba(12, 14, 22, 0.94) 65%);
-    }
-
-    .stat-card-error {
-      background: linear-gradient(145deg, rgba(245, 158, 11, 0.08) 0%, rgba(12, 14, 22, 0.94) 65%);
-    }
-
-    .stat-card-animated:hover .stat-icon-box {
-      transform: scale(1.1) rotate(-4deg);
-    }
-
-    .stat-icon-box {
-      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes statPop {
-      0% { transform: scale(1); }
-      45% { transform: scale(1.13); }
-      100% { transform: scale(1); }
-    }
-
-    .stat-pop {
-      animation: statPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes modalSpring {
-      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .modal-spring {
-      animation: modalSpring 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Custom Scrollbars */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(71, 85, 105, 0.6);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(100, 116, 139, 0.85);
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col selection:bg-rose-500/30 selection:text-rose-200">
-
-  <!-- Top Chrome Wrapper (Scrolls naturally with page content) -->
-  <div id="topChromeWrapper" class="relative z-40 border-b border-slate-800/75">
-    <!-- Optional Top Notice / Maintenance Banner -->
-    <div id="siteNoticeBanner" class="hidden bg-gradient-to-r from-rose-600/20 via-amber-500/15 to-rose-600/20 border-b border-rose-500/30 px-4 py-1.5 text-center text-xs font-medium text-rose-200">
-      <span id="siteNoticeText"></span>
-    </div>
-
-    <!-- Top Navigation Header -->
-    <header>
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <!-- Brand Logo (5x Click opens Admin Command Center) -->
-        <div class="flex items-center gap-3 select-none">
+      ::-webkit-scrollbar-thumb:hover {
+        background: #36466b;
+      }
+      .glass-card {
+        background: rgba(17, 23, 38, 0.78);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(148, 163, 184, 0.1);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen antialiased selection:bg-truth-600 selection:text-white">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-surface-950/85 backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div class="flex items-center gap-3">
+          <!-- Hidden Admin Trigger: 5 rapid clicks opens Admin Passcode Modal -->
           <button
+            id="brandLogoTrigger"
             type="button"
-            id="brandLogoBtn"
-            onclick="handleLogoClick()"
-            title="Truth Social Checker"
-            class="truth-brand-badge group relative w-10 h-10 rounded-xl flex items-center justify-center text-white hover:scale-105 active:scale-95 cursor-pointer"
+            title="Truth Social Account Verifier"
+            class="group relative flex h-10 w-10 select-none items-center justify-center rounded-xl bg-gradient-to-br from-truth-600 to-indigo-500 shadow-lg shadow-truth-600/25 transition active:scale-95"
           >
-            <!-- Authentic Truth Social Official Geometric T + Bottom-Left Square Mark -->
-            <svg class="w-6 h-6 text-white transition-transform duration-300 group-hover:scale-105" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M3.75 4.25h16.5v4.1h-6.15v11.4H9.9V8.35H3.75v-4.1z" />
-              <rect x="3.75" y="15.65" width="4.1" height="4.1" rx="0.55" />
+            <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 5h16v3.5h-6.25V19h-3.5V8.5H4V5zm12.5 10.5H20V19h-3.5v-3.5z" />
             </svg>
           </button>
           <div>
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Truth Social Checker</h1>
-            <p class="text-[11px] text-slate-400 hidden sm:block">Real-Time Live &amp; Suspended Profile Verification</p>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">
+                Truth Social Account Verifier
+              </h1>
+              <span
+                class="hidden rounded-full border border-truth-500/30 bg-truth-600/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-300 sm:inline-block"
+              >
+                Live / Suspended Checker
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Bulk check profile links &amp; @usernames with instant one-click Live &amp; Suspended copy
+            </p>
           </div>
         </div>
 
-        <!-- Right Theme Switcher & Made By Emran Badge -->
-        <div class="flex items-center gap-2 sm:gap-2.5">
-          <!-- Live Theme Switcher Dropdown -->
-          <div class="relative" id="themeDropdownWrap">
-            <button
-              type="button"
-              onclick="toggleCustomDropdown('themeMenu', event)"
-              title="Switch Color Theme"
-              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 text-xs font-semibold text-slate-200 cursor-pointer"
-            >
-              <span id="activeThemeDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-              <span id="activeThemeLabel" class="hidden sm:inline">Crimson</span>
-              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-
-            <div
-              id="themeMenu"
-              class="custom-dropdown-menu absolute right-0 mt-2 w-56 rounded-2xl bg-[#0c0e16]/95 border border-slate-800/90 shadow-2xl p-2 z-50 space-y-1"
-              style="transform-origin: top right;"
-            >
-              <button type="button" onclick="setAppTheme('crimson')" data-theme-opt="crimson" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white">
-                <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-rose-500"></span>Crimson Obsidian</span>
-                <span class="theme-check text-rose-400">✓</span>
-              </button>
-              <button type="button" onclick="setAppTheme('emerald')" data-theme-opt="emerald" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white">
-                <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span>Emerald Matrix</span>
-                <span class="theme-check hidden text-emerald-400">✓</span>
-              </button>
-              <button type="button" onclick="setAppTheme('cobalt')" data-theme-opt="cobalt" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white">
-                <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span>Electric Cobalt</span>
-                <span class="theme-check hidden text-blue-400">✓</span>
-              </button>
-              <button type="button" onclick="setAppTheme('amethyst')" data-theme-opt="amethyst" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white">
-                <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-purple-500"></span>Royal Amethyst</span>
-                <span class="theme-check hidden text-purple-400">✓</span>
-              </button>
-              <button type="button" onclick="setAppTheme('gold')" data-theme-opt="gold" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold text-white">
-                <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-amber-500"></span>Solar Gold</span>
-                <span class="theme-check hidden text-amber-400">✓</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Made By Emran Badge -->
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-300 shadow-inner">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>Made By <span class="theme-accent-text font-bold">Emran</span></span>
+        <div class="flex items-center gap-2.5">
+          <div
+            id="apiHealthBadge"
+            class="flex items-center gap-2 rounded-full border border-slate-700/80 bg-surface-900 px-3 py-1.5 text-xs font-medium text-slate-300"
+          >
+            <span id="apiHealthDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span id="apiHealthText">Checking Cloud Config...</span>
           </div>
         </div>
       </div>
     </header>
-  </div>
 
-  <!-- Main Workspace -->
-  <main id="mainWorkspace" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-8 space-y-6">
-
-    <!-- Input & Control Card (z-30 so dropdown menus float cleanly over lower cards) -->
-    <section class="relative z-30 rounded-2xl bg-[#0c0e16]/90 border border-slate-800/80 p-4 sm:p-6 shadow-2xl backdrop-blur-xl space-y-4">
-      <!-- Top Action Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Profile Links or Usernames</span>
-          <span id="maxLimitBadge" class="px-2 py-0.5 rounded-md bg-slate-800/90 border border-slate-700/70 font-mono text-[11px] text-slate-400">
-            MAX 1,000 / BATCH
-          </span>
+    <!-- Main Workspace -->
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <!-- KPI Summary Bar -->
+      <section class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+            <span>TOTAL QUEUED</span>
+            <span class="rounded-md bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">ALL</span>
+          </div>
+          <div id="statTotal" class="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">0</div>
+          <p class="mt-1 text-[11px] text-slate-500">Unique profiles parsed</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <input type="file" id="fileUploadInput" accept=".txt,.csv" class="hidden" onchange="handleFileUpload(event)" />
-          <button
-            type="button"
-            onclick="document.getElementById('fileUploadInput').click()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
-            </svg>
-            Upload .TXT / .CSV
-          </button>
-
-          <button
-            type="button"
-            onclick="pasteFromClipboard()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            Paste
-          </button>
-
-          <button
-            type="button"
-            onclick="loadSampleProfiles()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5 theme-accent-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            Sample
-          </button>
-
-          <button
-            type="button"
-            onclick="clearWorkspace()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-700/80 hover:border-rose-500/40 text-xs font-semibold text-slate-300 hover:text-rose-300 cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-            Clear
-          </button>
-        </div>
-      </div>
-
-      <!-- Bulk Input Textarea -->
-      <div class="relative">
-        <textarea
-          id="linksInput"
-          rows="5"
-          spellcheck="false"
-          oninput="parseInputProfiles()"
-          placeholder="https://truthsocial.com/@realDonaldTrump&#10;https://truthsocial.com/@truthsocial&#10;@username_here"
-          class="w-full rounded-xl bg-[#07080d]/90 border border-slate-800 focus:border-rose-500/60 focus:ring-2 focus:ring-rose-500/20 p-3.5 font-mono text-xs sm:text-sm text-slate-100 placeholder-slate-600 outline-none resize-y leading-relaxed"
-        ></textarea>
-      </div>
-
-      <!-- Input Footer Meta -->
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-        <div class="flex items-center gap-3">
-          <span><strong id="readyCount" class="text-white font-mono">0</strong> unique profiles ready</span>
-          <span id="duplicateBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px]"></span>
+        <div class="glass-card rounded-2xl border-emerald-500/20 p-4">
+          <div class="flex items-center justify-between text-xs font-medium text-emerald-400">
+            <span>LIVE ACCOUNTS</span>
+            <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">ACTIVE</span>
+          </div>
+          <div id="statLive" class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-400 sm:text-3xl">0</div>
+          <p class="mt-1 text-[11px] text-slate-500">Verified active on Truth Social</p>
         </div>
 
-        <div class="flex items-center gap-4">
-          <span class="hidden sm:inline-flex items-center gap-1.5">
-            Shortcut:
-            <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[11px] text-slate-300">Ctrl+Enter</kbd>
-          </span>
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-300">
-            <input type="checkbox" id="soundToggle" checked class="rounded border-slate-700 bg-slate-900 text-rose-500 focus:ring-rose-500/30" />
-            <span>Completion Sound</span>
-          </label>
+        <div class="glass-card rounded-2xl border-rose-500/20 p-4">
+          <div class="flex items-center justify-between text-xs font-medium text-rose-400">
+            <span>SUSPENDED / GONE</span>
+            <span class="rounded-md bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] text-rose-300">404/BAN</span>
+          </div>
+          <div id="statSuspended" class="mt-2 text-2xl font-extrabold tracking-tight text-rose-400 sm:text-3xl">0</div>
+          <p class="mt-1 text-[11px] text-slate-500">Suspended, deleted, or not found</p>
         </div>
-      </div>
 
-      <!-- Controls Bar: Speed Dropdown, Delay Dropdown, Auto-Heal Toggle, Retry & Start -->
-      <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <!-- Custom Speed / Threads Glassmorphic Dropdown -->
-          <div class="relative" id="speedDropdownWrap">
-            <button
-              type="button"
-              onclick="toggleCustomDropdown('speedMenu', event)"
-              class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#080a10] hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white cursor-pointer"
-            >
-              <svg class="w-3.5 h-3.5 theme-accent-text" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              <span class="text-slate-400 font-normal">Speed:</span>
-              <span id="speedSelectedLabel" class="font-bold text-white">1x (Safest)</span>
-              <svg id="speedChevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
+        <div class="glass-card rounded-2xl border-amber-500/20 p-4">
+          <div class="flex items-center justify-between text-xs font-medium text-amber-400">
+            <span>ERRORS / RETRY</span>
+            <span class="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">CHECK</span>
+          </div>
+          <div id="statErrors" class="mt-2 text-2xl font-extrabold tracking-tight text-amber-400 sm:text-3xl">0</div>
+          <p class="mt-1 text-[11px] text-slate-500">Rate limit, timeout, or WAF block</p>
+        </div>
+      </section>
 
-            <div
-              id="speedMenu"
-              class="custom-dropdown-menu absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#0c0e16]/95 border border-slate-800/90 shadow-2xl p-2 z-50 space-y-1.5"
-            >
-              <button type="button" onclick="selectSpeed(1, false)" data-speed-opt="1" class="dropdown-option-item active-option w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">1x (Safest)</span>
-                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">Zero Block</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">Single-thread precision for strict WAF</p>
-                </div>
-                <span class="speed-check theme-accent-text font-bold">✓</span>
+      <!-- Input + Quick Results Split Grid -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Left: Input & Controls -->
+        <div class="glass-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-5">
+          <div>
+            <div class="mb-3 flex items-center justify-between">
+              <label for="profileInput" class="text-sm font-semibold text-white">
+                Paste Truth Social Links or Usernames
+              </label>
+              <span id="parsedCountPill" class="rounded-full bg-slate-800 px-2.5 py-0.5 font-mono text-xs text-slate-300">
+                0 accounts
+              </span>
+            </div>
+
+            <textarea
+              id="profileInput"
+              rows="9"
+              placeholder="https://truthsocial.com/@realDonaldTrump&#10;https://truthsocial.com/@TruthSocial&#10;@devinnunes&#10;elonmusk"
+              class="w-full rounded-xl border border-slate-700/80 bg-surface-950/90 p-3.5 font-mono text-xs leading-relaxed text-slate-100 placeholder-slate-600 focus:border-truth-500 focus:outline-none focus:ring-2 focus:ring-truth-500/25"
+            ></textarea>
+
+            <!-- Helper Toolbar -->
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label
+                  class="cursor-pointer rounded-lg border border-slate-700/80 bg-surface-900 px-2.5 py-1.5 font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+                >
+                  <input id="fileUploadInput" type="file" accept=".txt,.csv" class="hidden" />
+                  Upload .TXT / .CSV
+                </label>
+                <button
+                  id="dedupeBtn"
+                  type="button"
+                  class="rounded-lg border border-slate-700/80 bg-surface-900 px-2.5 py-1.5 font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+                >
+                  Clean &amp; Dedupe
+                </button>
+              </div>
+              <button
+                id="clearAllBtn"
+                type="button"
+                class="rounded-lg px-2.5 py-1.5 font-medium text-rose-400 transition hover:bg-rose-500/10"
+              >
+                Clear All
+              </button>
+            </div>
+
+            <!-- Speed & Delay Controls -->
+            <div class="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-surface-900/80 p-3">
+              <div>
+                <label for="concurrencySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Speed (Threads)
+                </label>
+                <select
+                  id="concurrencySelect"
+                  class="mt-1 w-full rounded-lg border border-slate-700 bg-surface-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-truth-500 focus:outline-none"
+                >
+                  <option value="1" selected>1x (Safest — Zero WAF Block)</option>
+                  <option value="2">2x (Balanced)</option>
+                  <option value="3">3x (Fast)</option>
+                  <option value="5">5x (Turbo — Paid Plan)</option>
+                </select>
+              </div>
+              <div>
+                <label for="delaySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Request Delay
+                </label>
+                <select
+                  id="delaySelect"
+                  class="mt-1 w-full rounded-lg border border-slate-700 bg-surface-950 px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:border-truth-500 focus:outline-none"
+                >
+                  <option value="250">250ms (Fast)</option>
+                  <option value="800" selected>0.8s (Safe — Recommended)</option>
+                  <option value="1500">1.5s (Stealth)</option>
+                  <option value="0">0ms (No Delay)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons & Progress -->
+          <div class="mt-5">
+            <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
+              <span id="progressLabel">Ready to verify</span>
+              <span id="progressPercent" class="font-mono font-semibold text-slate-300">0%</span>
+            </div>
+            <div class="mb-4 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                id="progressBar"
+                class="h-full w-0 rounded-full bg-gradient-to-r from-truth-600 via-indigo-400 to-emerald-400 transition-all duration-300"
+              ></div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2.5">
+              <button
+                id="startCheckBtn"
+                type="button"
+                class="col-span-8 flex items-center justify-center gap-2 rounded-xl bg-truth-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-truth-600/30 transition hover:bg-truth-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span id="startBtnText">Verify Accounts</span>
               </button>
 
-              <button type="button" onclick="selectSpeed(3, false)" data-speed-opt="3" class="dropdown-option-item w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">3x (Fast — Recommended)</span>
-                    <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-400">Balanced</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">Balanced parallel workers with auto-heal</p>
-                </div>
-                <span class="speed-check hidden theme-accent-text font-bold">✓</span>
+              <button
+                id="stopCheckBtn"
+                type="button"
+                disabled
+                class="col-span-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-3 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Stop
               </button>
+            </div>
+          </div>
+        </div>
 
-              <button type="button" onclick="selectSpeed(5, false)" data-speed-opt="5" class="dropdown-option-item w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">5x (Turbo)</span>
-                    <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-400">High Speed</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">5 concurrent threads for fast batches</p>
-                </div>
-                <span class="speed-check hidden theme-accent-text font-bold">✓</span>
+        <!-- Right: One-Click Copy Buckets (Live vs Suspended) -->
+        <div class="flex flex-col gap-4 lg:col-span-7">
+          <!-- Copy Format Toggle -->
+          <div class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-300">Copy Format:</span>
+              <div class="inline-flex rounded-lg border border-slate-700/80 bg-surface-950 p-0.5 text-xs">
+                <button
+                  type="button"
+                  data-copy-format="url"
+                  class="copy-format-btn rounded-md bg-truth-600 px-2.5 py-1 font-semibold text-white"
+                >
+                  Full URLs
+                </button>
+                <button
+                  type="button"
+                  data-copy-format="handle"
+                  class="copy-format-btn rounded-md px-2.5 py-1 font-medium text-slate-400 hover:text-white"
+                >
+                  @username
+                </button>
+                <button
+                  type="button"
+                  data-copy-format="plain"
+                  class="copy-format-btn rounded-md px-2.5 py-1 font-medium text-slate-400 hover:text-white"
+                >
+                  username
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="retryFailedBtn"
+                type="button"
+                disabled
+                class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Retry Errors (<span id="retryCountInline">0</span>)
               </button>
-
-              <button type="button" onclick="selectSpeed(10, false)" data-speed-opt="10" class="dropdown-option-item w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">10x (Ultra — Multi-Key)</span>
-                    <span class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400">Max Burst</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">10 parallel workers for 1,000+ link lists</p>
-                </div>
-                <span class="speed-check hidden theme-accent-text font-bold">✓</span>
+              <button
+                id="exportCsvBtn"
+                type="button"
+                class="rounded-lg border border-slate-700 bg-surface-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white"
+              >
+                Export CSV
               </button>
             </div>
           </div>
 
-          <!-- Custom Delay Glassmorphic Dropdown -->
-          <div class="relative" id="delayDropdownWrap">
-            <button
-              type="button"
-              onclick="toggleCustomDropdown('delayMenu', event)"
-              class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#080a10] hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-white cursor-pointer"
-            >
-              <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
-              </svg>
-              <span class="text-slate-400 font-normal">Delay:</span>
-              <span id="delaySelectedLabel" class="font-bold text-white">0.8s (Safe)</span>
-              <svg id="delayChevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-
-            <div
-              id="delayMenu"
-              class="custom-dropdown-menu absolute left-0 mt-2 w-72 rounded-2xl bg-[#0c0e16]/95 border border-slate-800/90 shadow-2xl p-2 z-50 space-y-1"
-            >
-              <button type="button" onclick="selectDelay(0, false)" data-delay-opt="0" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">0s (No Delay)</span>
-                    <span class="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-400">Instant</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400">Zero pause between requests</p>
+          <!-- Dual Split Output Buckets -->
+          <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- LIVE Bucket -->
+            <div class="glass-card flex flex-col rounded-2xl border-emerald-500/25 p-4">
+              <div class="mb-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400"></span>
+                  <h2 class="text-sm font-bold text-emerald-300">Live Accounts</h2>
+                  <span
+                    id="liveBucketBadge"
+                    class="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300"
+                  >
+                    0
+                  </span>
                 </div>
-                <span class="delay-check hidden theme-accent-text font-bold">✓</span>
-              </button>
+                <button
+                  id="copyLiveBtn"
+                  type="button"
+                  class="flex items-center gap-1.5 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30 active:scale-95"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                  </svg>
+                  <span>Copy Live</span>
+                </button>
+              </div>
+              <textarea
+                id="liveOutputBox"
+                readonly
+                rows="10"
+                placeholder="Verified live profiles will appear here automatically..."
+                class="w-full flex-1 rounded-xl border border-emerald-500/15 bg-surface-950/90 p-3 font-mono text-xs leading-relaxed text-emerald-200 placeholder-slate-600 focus:outline-none"
+              ></textarea>
+            </div>
 
-              <button type="button" onclick="selectDelay(150, false)" data-delay-opt="150" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">0.15s (Hyper)</span>
-                    <span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-400">Fast</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400">Ultra-fast cadence for multi-key pools</p>
+            <!-- SUSPENDED Bucket -->
+            <div class="glass-card flex flex-col rounded-2xl border-rose-500/25 p-4">
+              <div class="mb-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full bg-rose-400 shadow-sm shadow-rose-400"></span>
+                  <h2 class="text-sm font-bold text-rose-300">Suspended / Gone</h2>
+                  <span
+                    id="suspendedBucketBadge"
+                    class="rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-xs font-bold text-rose-300"
+                  >
+                    0
+                  </span>
                 </div>
-                <span class="delay-check hidden theme-accent-text font-bold">✓</span>
-              </button>
-
-              <button type="button" onclick="selectDelay(400, false)" data-delay-opt="400" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">0.4s (Optimal)</span>
-                    <span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-400">Recommended</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400">Fastest cadence without WAF triggers</p>
-                </div>
-                <span class="delay-check hidden theme-accent-text font-bold">✓</span>
-              </button>
-
-              <button type="button" onclick="selectDelay(800, false)" data-delay-opt="800" class="dropdown-option-item active-option w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">0.8s (Safe)</span>
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">Low WAF</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400">Smooth spacing for single free keys</p>
-                </div>
-                <span class="delay-check theme-accent-text font-bold">✓</span>
-              </button>
-
-              <button type="button" onclick="selectDelay(1200, false)" data-delay-opt="1200" class="dropdown-option-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left cursor-pointer">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-white">1.2s (Stealth)</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400">Ultra-calm rate protection</p>
-                </div>
-                <span class="delay-check hidden theme-accent-text font-bold">✓</span>
-              </button>
+                <button
+                  id="copySuspendedBtn"
+                  type="button"
+                  class="flex items-center gap-1.5 rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-300 ring-1 ring-rose-500/40 transition hover:bg-rose-500/30 active:scale-95"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                  </svg>
+                  <span>Copy Suspended</span>
+                </button>
+              </div>
+              <textarea
+                id="suspendedOutputBox"
+                readonly
+                rows="10"
+                placeholder="Suspended or not-found profiles will appear here..."
+                class="w-full flex-1 rounded-xl border border-rose-500/15 bg-surface-950/90 p-3 font-mono text-xs leading-relaxed text-rose-200 placeholder-slate-600 focus:outline-none"
+              ></textarea>
             </div>
           </div>
-
-          <!-- Self-Healing Auto-Engine Pill -->
-          <button
-            type="button"
-            id="autoHealToggleBtn"
-            onclick="toggleAutoHeal()"
-            title="Automatically slows down on blocks, rotates keys, and recovers failed profiles"
-            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300 cursor-pointer"
-          >
-            <span id="autoHealDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="autoHealLabel">Auto-Heal: ON</span>
-          </button>
         </div>
+      </section>
 
-        <!-- Right Action Buttons -->
-        <div class="flex items-center gap-2.5 ml-auto">
-          <button
-            type="button"
-            id="retryErrorsBtn"
-            onclick="retryErrorProfiles()"
-            disabled
-            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-45 disabled:pointer-events-none border border-amber-500/30 text-xs font-bold text-amber-300 cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5 19A9 9 0 0119 5M19 5l-2 2M5 19l2-2" />
-            </svg>
-            <span>Retry Errors (<span id="retryErrorCount">0</span>)</span>
-          </button>
-
-          <button
-            type="button"
-            id="startCheckBtn"
-            onclick="toggleChecking()"
-            class="theme-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white cursor-pointer"
-          >
-            <svg id="startBtnIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            <span id="startBtnText">Start Checking</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Progress Bar & Telemetry -->
-      <div class="space-y-2 pt-1">
-        <div class="flex items-center justify-between text-xs">
-          <span id="progressStatusText" class="text-slate-400 font-medium">Idle — Ready to verify</span>
-          <div class="flex items-center gap-3 font-mono text-[11px] text-slate-400">
-            <span id="speedRateLabel">0.0/s</span>
-            <span id="etaLabel">ETA: —</span>
-            <span id="percentLabel" class="font-bold text-white">0%</span>
+      <!-- Detailed Verification Table -->
+      <section class="glass-card mt-6 overflow-hidden rounded-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 px-5 py-3.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-filter="all"
+              class="filter-tab-btn rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              All (<span id="tabCountAll">0</span>)
+            </button>
+            <button
+              type="button"
+              data-filter="live"
+              class="filter-tab-btn rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-emerald-300"
+            >
+              Live (<span id="tabCountLive">0</span>)
+            </button>
+            <button
+              type="button"
+              data-filter="suspended"
+              class="filter-tab-btn rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-rose-300"
+            >
+              Suspended (<span id="tabCountSuspended">0</span>)
+            </button>
+            <button
+              type="button"
+              data-filter="error"
+              class="filter-tab-btn rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-amber-300"
+            >
+              Errors (<span id="tabCountError">0</span>)
+            </button>
           </div>
-        </div>
-        <div class="h-2 w-full rounded-full bg-slate-900 border border-slate-800/80 overflow-hidden">
-          <div id="progressBarFill" class="theme-progress-fill h-full w-0 rounded-full"></div>
-        </div>
-      </div>
-    </section>
 
-    <!-- 4 Animated Stat Cards -->
-    <section class="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <!-- Total Checked -->
-      <div id="cardTotalBox" onclick="setFilterTab('all')" class="stat-card-animated cursor-pointer rounded-2xl bg-[#0c0e16]/90 border border-slate-800/80 hover:border-slate-700 p-4 sm:p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Checked</span>
-          <div class="stat-icon-box w-8 h-8 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-slate-300">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-3 flex items-baseline gap-1.5 font-mono">
-          <span id="statChecked" class="text-2xl sm:text-3xl font-extrabold text-white">0</span>
-          <span class="text-xs text-slate-500">/ <span id="statTotalTarget">0</span></span>
-        </div>
-      </div>
-
-      <!-- Live Accounts -->
-      <div id="cardLiveBox" onclick="setFilterTab('live')" class="stat-card-animated stat-card-live cursor-pointer rounded-2xl border border-emerald-500/25 hover:border-emerald-500/50 p-4 sm:p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Live Accounts</span>
-          <div class="stat-icon-box w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/35 flex items-center justify-center text-emerald-400">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-3 flex items-baseline gap-2 font-mono">
-          <span id="statLive" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0</span>
-          <span id="statLivePct" class="text-xs font-semibold text-emerald-500/80">0%</span>
-        </div>
-      </div>
-
-      <!-- Suspended / Dead -->
-      <div id="cardSuspendedBox" onclick="setFilterTab('suspended')" class="stat-card-animated stat-card-suspended cursor-pointer rounded-2xl border border-rose-500/25 hover:border-rose-500/50 p-4 sm:p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-400">Suspended / Dead</span>
-          <div class="stat-icon-box w-8 h-8 rounded-xl bg-rose-500/12 border border-rose-500/35 flex items-center justify-center text-rose-400">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path stroke-linecap="round" d="M5.6 5.6l12.8 12.8" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-3 flex items-baseline gap-2 font-mono">
-          <span id="statSuspended" class="text-2xl sm:text-3xl font-extrabold text-rose-400">0</span>
-          <span id="statSuspendedPct" class="text-xs font-semibold text-rose-500/80">0%</span>
-        </div>
-      </div>
-
-      <!-- Timeout / Errors -->
-      <div id="cardErrorBox" onclick="setFilterTab('error')" class="stat-card-animated stat-card-error cursor-pointer rounded-2xl border border-amber-500/25 hover:border-amber-500/50 p-4 sm:p-5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Timeout / Errors</span>
-          <div class="stat-icon-box w-8 h-8 rounded-xl bg-amber-500/12 border border-amber-500/35 flex items-center justify-center text-amber-400">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-3 flex items-baseline gap-2 font-mono">
-          <span id="statError" class="text-2xl sm:text-3xl font-extrabold text-amber-400">0</span>
-          <span id="statErrorPct" class="text-xs font-semibold text-amber-500/80">0%</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Live Ratio Segmented Bar -->
-    <section class="relative z-10 rounded-2xl bg-[#0c0e16]/90 border border-slate-800/80 px-4 py-3 flex items-center gap-4">
-      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Live Ratio</span>
-      <div class="flex-1 h-2 rounded-full bg-slate-900 overflow-hidden flex">
-        <div id="ratioLiveBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
-        <div id="ratioSuspendedBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
-        <div id="ratioErrorBar" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
-      </div>
-      <span id="ratioSummaryText" class="font-mono text-[11px] text-slate-400 shrink-0">0L / 0S / 0E</span>
-    </section>
-
-    <!-- Results Table Card -->
-    <section class="relative z-10 rounded-2xl bg-[#0c0e16]/90 border border-slate-800/80 shadow-2xl overflow-hidden">
-      <!-- Filter Tabs & Export Controls -->
-      <div class="p-4 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-        <!-- Animated Sliding Pill Filter Tabs -->
-        <div id="filterTabsContainer" class="relative inline-flex items-center p-1 rounded-xl bg-[#07080d] border border-slate-800/90">
-          <div id="filterActivePill" class="theme-btn-primary absolute top-1 bottom-1 left-1 rounded-lg transition-all duration-250 ease-out pointer-events-none"></div>
-          <button type="button" data-filter="all" onclick="setFilterTab('all')" class="filter-tab-btn relative z-10 px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer">
-            All (<span id="tabCountAll">0</span>)
-          </button>
-          <button type="button" data-filter="live" onclick="setFilterTab('live')" class="filter-tab-btn relative z-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
-            Live (<span id="tabCountLive">0</span>)
-          </button>
-          <button type="button" data-filter="suspended" onclick="setFilterTab('suspended')" class="filter-tab-btn relative z-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
-            Suspended (<span id="tabCountSuspended">0</span>)
-          </button>
-          <button type="button" data-filter="error" onclick="setFilterTab('error')" class="filter-tab-btn relative z-10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
-            Error (<span id="tabCountError">0</span>)
-          </button>
-        </div>
-
-        <!-- Search & Copy/Export Actions -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative">
-            <svg class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="7" />
-              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
-            </svg>
+          <div class="relative w-full sm:w-64">
             <input
+              id="tableSearchInput"
               type="text"
-              id="searchResultsInput"
-              oninput="scheduleTableRender()"
-              placeholder="Search @username..."
-              class="pl-8 pr-3 py-1.5 rounded-xl bg-[#07080d] border border-slate-800 focus:border-slate-600 text-xs text-slate-200 placeholder-slate-500 outline-none w-40 sm:w-48"
+              placeholder="Filter @username..."
+              class="w-full rounded-lg border border-slate-700/80 bg-surface-950 px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-truth-500 focus:outline-none"
             />
           </div>
-
-          <button
-            type="button"
-            onclick="copyFilteredLinks('live')"
-            class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 cursor-pointer"
-          >
-            Copy Live
-          </button>
-
-          <button
-            type="button"
-            onclick="copyFilteredLinks('suspended')"
-            class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-bold text-rose-300 cursor-pointer"
-          >
-            Copy Suspended
-          </button>
-
-          <button
-            type="button"
-            onclick="copyUsernamesOnly()"
-            class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-xs font-bold text-sky-300 cursor-pointer"
-          >
-            Copy @Usernames
-          </button>
-
-          <button
-            type="button"
-            onclick="exportResultsCsv()"
-            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 cursor-pointer"
-          >
-            Export CSV
-          </button>
-        </div>
-      </div>
-
-      <!-- Responsive Table -->
-      <div class="overflow-x-auto max-h-[460px]">
-        <table class="w-full text-left border-collapse">
-          <thead class="sticky top-0 z-10 bg-[#090b11] border-b border-slate-800/90 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            <tr>
-              <th class="py-3 px-4 w-12">#</th>
-              <th class="py-3 px-4">Profile Link</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4">Result Details</th>
-              <th class="py-3 px-4">Latency</th>
-              <th class="py-3 px-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="resultsTableBody" class="divide-y divide-slate-800/60 text-xs">
-            <tr>
-              <td colspan="6" class="py-12 text-center text-slate-500">
-                Paste your Truth Social profile links above and click <strong class="text-slate-300">Start Checking</strong>.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/70 py-5 text-center text-xs text-slate-500">
-    Truth Social Checker &bull; <span class="text-slate-300 font-semibold">Made By Emran</span>
-  </footer>
-
-  <!-- Toast Container (Max 2 clean non-spamming toasts) -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- =========================================================
-       EMRAN ADMIN COMMAND CENTER MODAL (5x Logo Click / Ctrl+Shift+A)
-       ========================================================= -->
-  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
-    <div class="modal-spring w-full max-w-3xl rounded-3xl bg-[#0a0c13] border border-slate-800 shadow-2xl overflow-hidden my-auto">
-      <!-- Modal Top Header -->
-      <div class="px-5 sm:px-6 py-4 border-b border-slate-800/90 flex items-center justify-between bg-[#07080d]">
-        <div class="flex items-center gap-3">
-          <div class="theme-btn-primary w-9 h-9 rounded-xl flex items-center justify-center text-white">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <rect x="4" y="11" width="16" height="9" rx="2" />
-              <path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-white">Emran Admin Command Center</h2>
-            <p class="text-[11px] text-slate-400">Private Multi-Provider API Key Pool, Proxy Pool, Themes &amp; Site Controls</p>
-          </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="max-h-[420px] overflow-auto">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead class="sticky top-0 z-10 bg-surface-900 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3">#</th>
+                <th class="px-4 py-3">Account</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">HTTP / Info</th>
+                <th class="px-4 py-3">Latency</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody" class="divide-y divide-slate-800/70">
+              <tr>
+                <td colspan="6" class="px-4 py-12 text-center text-slate-500">
+                  Paste Truth Social profile links above and click <strong class="text-slate-300">Verify Accounts</strong> to begin.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Admin Passcode Gate Modal -->
+    <div
+      id="adminPasscodeModal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+    >
+      <div class="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-surface-900 p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-truth-600/20 text-indigo-400">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Restricted Admin Access</h3>
+              <p class="text-[11px] text-slate-400">Enter passcode to manage Global Cloud API &amp; Proxy</p>
+            </div>
+          </div>
           <button
+            id="closePasscodeModalBtn"
             type="button"
-            id="lockAdminBtn"
-            onclick="lockAdminPanel()"
-            class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 cursor-pointer"
-          >
-            Lock
-          </button>
-          <button
-            type="button"
-            onclick="closeAdminModal()"
-            class="w-8 h-8 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+            class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             ✕
           </button>
         </div>
-      </div>
 
-      <!-- Passcode Lock View -->
-      <div id="adminLockView" class="p-6 sm:p-10 max-w-md mx-auto text-center space-y-4">
-        <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 mx-auto flex items-center justify-center theme-accent-text">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-white">Admin Authentication Required</h3>
-          <p class="text-xs text-slate-400 mt-1">Enter your admin passcode to unlock engine &amp; key controls</p>
-        </div>
-
-        <form onsubmit="unlockAdminPanel(event)" class="space-y-3">
+        <form id="adminPasscodeForm" class="space-y-3">
           <input
-            type="password"
             id="adminPasscodeInput"
-            placeholder="Enter Admin Passcode..."
-            autocomplete="current-password"
-            class="w-full px-4 py-3 rounded-xl bg-[#07080d] border border-slate-800 focus:border-rose-500/60 text-center font-mono text-sm text-white outline-none"
+            type="password"
+            autocomplete="off"
+            placeholder="Enter admin passcode..."
+            class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 font-mono text-sm text-white placeholder-slate-500 focus:border-truth-500 focus:outline-none"
           />
-          <p id="adminAuthError" class="hidden text-xs font-semibold text-rose-400">Invalid passcode. Please try again.</p>
+          <p id="passcodeErrorMsg" class="hidden text-xs font-medium text-rose-400">
+            Incorrect passcode. Access denied.
+          </p>
           <button
             type="submit"
-            class="theme-btn-primary w-full py-3 rounded-xl text-xs sm:text-sm font-bold text-white cursor-pointer"
+            id="unlockAdminSubmitBtn"
+            class="w-full rounded-xl bg-truth-600 py-2.5 text-xs font-bold text-white transition hover:bg-truth-700"
           >
-            Unlock Command Center
+            Unlock Global Admin Panel
           </button>
         </form>
       </div>
+    </div>
 
-      <!-- Unlocked Admin Dashboard View -->
-      <div id="adminDashboardView" class="hidden p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-        <!-- Top Telemetry Cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="rounded-2xl bg-[#07080d] border border-slate-800/90 p-3.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Engine</span>
-            <p id="admStatEngine" class="mt-1 text-sm font-extrabold text-emerald-400">Auto Smart</p>
-          </div>
-          <div class="rounded-2xl bg-[#07080d] border border-slate-800/90 p-3.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active / Skipped Keys</span>
-            <p class="mt-1 font-mono text-sm font-extrabold text-sky-400">
-              <span id="admStatKeys">0</span> <span class="text-slate-500 text-xs">/ <span id="admStatSkipped">0</span></span>
+    <!-- Full Admin Configuration Drawer / Modal (Global Cloud Synced) -->
+    <div
+      id="adminPanelModal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+    >
+      <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-surface-900 shadow-2xl">
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-white">Global Cloud Admin Panel</h3>
+              <span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                SYNCED TO ALL PCs &amp; BROWSERS
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Save once here — automatically works across every PC, browser &amp; device without re-entering
             </p>
           </div>
-          <div class="rounded-2xl bg-[#07080d] border border-slate-800/90 p-3.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Session Checks</span>
-            <p id="admStatChecks" class="mt-1 font-mono text-sm font-extrabold text-white">0</p>
-          </div>
-          <div class="rounded-2xl bg-[#07080d] border border-slate-800/90 p-3.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avg Latency</span>
-            <p id="admStatLatency" class="mt-1 font-mono text-sm font-extrabold theme-accent-text">0 ms</p>
-          </div>
+          <button
+            id="closeAdminPanelBtn"
+            type="button"
+            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          >
+            ✕
+          </button>
         </div>
 
-        <!-- Admin Navigation Tabs -->
-        <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-          <button type="button" data-adm-tab="keys" onclick="switchAdminTab('keys')" class="adm-tab-btn theme-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer">
-            Engine &amp; 100+ API Keys
+        <!-- Tabs -->
+        <div class="flex gap-2 border-b border-slate-800 bg-surface-950/60 px-6 py-2.5 text-xs">
+          <button
+            type="button"
+            data-admin-tab="api"
+            class="admin-tab-btn rounded-lg bg-truth-600 px-3 py-1.5 font-semibold text-white"
+          >
+            API &amp; Engine
           </button>
-          <button type="button" data-adm-tab="proxy" onclick="switchAdminTab('proxy')" class="adm-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
+          <button
+            type="button"
+            data-admin-tab="proxy"
+            class="admin-tab-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-white"
+          >
             Proxy &amp; Cookies
           </button>
-          <button type="button" data-adm-tab="site" onclick="switchAdminTab('site')" class="adm-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
-            Site Controls &amp; Themes
-          </button>
-          <button type="button" data-adm-tab="security" onclick="switchAdminTab('security')" class="adm-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
-            Security &amp; Backup
+          <button
+            type="button"
+            data-admin-tab="logs"
+            class="admin-tab-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-white"
+          >
+            Diagnostics
           </button>
         </div>
 
-        <!-- TAB 1: Engine & 100+ API Keys -->
-        <div id="admTabKeys" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Glassmorphic Verification Engine Mode Dropdown (Matches Main Speed Dropdown) -->
-            <div class="relative" id="admEngineDropdownWrap">
-              <label class="block text-xs font-bold text-slate-300 mb-1.5">Verification Engine Mode</label>
-              <button
-                type="button"
-                onclick="toggleCustomDropdown('admEngineMenu', event)"
-                class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-bold text-white cursor-pointer"
-              >
-                <span id="admEngineSelectedLabel" class="truncate">Auto Smart (Residential IP → Chrome)</span>
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              <div
-                id="admEngineMenu"
-                class="custom-dropdown-menu absolute left-0 right-0 mt-2 rounded-2xl bg-[#0c0e16]/95 border border-slate-800/90 shadow-2xl p-2 z-50 space-y-1.5"
-              >
-                <button type="button" onclick="selectAdminEngine('auto')" data-engine-opt="auto" class="dropdown-option-item active-option w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-bold text-white">Auto Smart (Residential IP → Chrome)</span>
-                      <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">Best</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Fast Residential API first, Chrome fallback</p>
-                  </div>
-                  <span class="adm-engine-check theme-accent-text font-bold">✓</span>
-                </button>
-
-                <button type="button" onclick="selectAdminEngine('cf_bypass')" data-engine-opt="cf_bypass" class="dropdown-option-item w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-bold text-white">CF Bypass Mode (Residential + Chrome)</span>
-                      <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-400">Heavy</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Maximum Cloudflare WAF penetration</p>
-                  </div>
-                  <span class="adm-engine-check hidden theme-accent-text font-bold">✓</span>
-                </button>
-
-                <button type="button" onclick="selectAdminEngine('economy')" data-engine-opt="economy" class="dropdown-option-item w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-bold text-white">Economy Mode (JS Render Priority)</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Saves premium residential credits</p>
-                  </div>
-                  <span class="adm-engine-check hidden theme-accent-text font-bold">✓</span>
-                </button>
-
-                <button type="button" onclick="selectAdminEngine('custom_proxy')" data-engine-opt="custom_proxy" class="dropdown-option-item w-full flex items-center justify-between p-3 rounded-xl text-left cursor-pointer">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-bold text-white">Custom Proxy Mode (HTTP/HTTPS Pool)</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Route directly via your loaded HTTP proxies</p>
-                  </div>
-                  <span class="adm-engine-check hidden theme-accent-text font-bold">✓</span>
-                </button>
+        <!-- Body -->
+        <div class="flex-1 space-y-4 overflow-y-auto p-6 text-xs">
+          <!-- Tab 1: API & Engine -->
+          <div id="adminTabApi" class="space-y-4">
+            <div class="rounded-xl border border-indigo-500/25 bg-indigo-500/10 p-3.5 text-indigo-200">
+              <div class="flex items-center justify-between">
+                <strong class="text-xs text-white">One-Time Global Setup (All PCs &amp; Browsers):</strong>
+                <span id="cloudSyncTimestamp" class="font-mono text-[10px] text-indigo-300">Cloud Ready</span>
               </div>
+              <p class="mt-1 leading-relaxed text-indigo-200/90">
+                Paste your free API key(s) below and click <strong>Save to Global Cloud</strong>. Every PC and browser opening this site will automatically use them without needing Netlify redeploy or manual entry.
+              </p>
             </div>
 
-            <!-- Backend Function Endpoint -->
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1.5">Backend Function Endpoint</label>
-              <input
-                type="text"
-                id="admEndpointInput"
-                value="/.netlify/functions/check"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#07080d] border border-slate-800 focus:border-slate-600 font-mono text-xs text-slate-200 outline-none"
-              />
-            </div>
-          </div>
-
-          <!-- API Key Pool -->
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-xs font-bold text-slate-300">Multi-Provider Free API Key Pool (100+ Keys Supported)</label>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <input type="file" id="admKeysFileInput" accept=".txt,.csv" class="hidden" onchange="uploadAdminKeysFile(event)" />
-                <button type="button" onclick="document.getElementById('admKeysFileInput').click()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer">
-                  Upload Keys .TXT
-                </button>
-                <button type="button" onclick="dedupeAdminKeys()" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-[11px] font-semibold text-sky-300 cursor-pointer">
-                  Dedupe Keys
-                </button>
-                <button type="button" onclick="resetExhaustedKeys()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-semibold text-amber-300 cursor-pointer">
-                  Reset Skipped
-                </button>
-                <span id="admActiveKeysBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-[11px] font-bold text-emerald-300">
-                  0 active keys
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="font-semibold text-slate-200">Multi-Provider Free API Key Pool (One per line)</label>
+                <span id="keyPoolCountBadge" class="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
+                  0 keys active
                 </span>
               </div>
+              <textarea
+                id="adminApiKeysInput"
+                rows="4"
+                placeholder="webscrapingai:13900344-6d66-4d2b-be10-e386768a5992&#10;scrapedo:YOUR_SCRAPEDO_TOKEN&#10;scraperapi:YOUR_SCRAPERAPI_KEY"
+                class="w-full rounded-xl border border-slate-700 bg-surface-950 p-3 font-mono text-xs text-white placeholder-slate-600 focus:border-truth-500 focus:outline-none"
+              ></textarea>
+              <p class="mt-1 text-[11px] text-slate-500">
+                Supports <span class="font-mono text-slate-300">webscrapingai:</span>, <span class="font-mono text-slate-300">scrapedo:</span>, <span class="font-mono text-slate-300">scraperapi:</span>, <span class="font-mono text-slate-300">scrapingbee:</span>, and <span class="font-mono text-slate-300">zenrows:</span> with automatic failover.
+              </p>
             </div>
 
-            <textarea
-              id="admApiKeysInput"
-              rows="4"
-              spellcheck="false"
-              oninput="updateAdminKeyStats()"
-              placeholder="Paste 1 or 100+ API keys (one per line)&#10;Auto-detects ScraperAPI &amp; WebScraping.AI (UUID) automatically&#10;Optional prefixes: scrapedo:TOKEN | scrapingbee:KEY | zenrows:KEY"
-              class="w-full rounded-xl bg-[#07080d] border border-slate-800 focus:border-slate-600 p-3 font-mono text-xs text-slate-200 placeholder-slate-600 outline-none resize-y"
-            ></textarea>
-            <p id="admProviderBreakdown" class="text-[11px] text-slate-400">
-              Auto-detects ScraperAPI &amp; WebScraping.AI (UUID) automatically — automatically skips exhausted keys.
-            </p>
-          </div>
-
-          <!-- Auto Retry & Health Probe -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-              <input type="checkbox" id="admAutoRetryInput" checked class="rounded border-slate-700 bg-slate-900 text-rose-500" />
-              <span class="text-xs font-semibold text-slate-200">Auto-Retry Slow or Blocked Profiles (Chrome Render Fallback)</span>
-            </label>
-
-            <div class="flex items-center gap-2.5">
-              <span id="healthProbeInlineResult" class="text-xs font-mono text-slate-400"></span>
-              <button
-                type="button"
-                id="testHealthBtn"
-                onclick="testEngineHealth()"
-                class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 cursor-pointer"
-              >
-                Test Engine Health
-              </button>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label class="mb-1.5 block font-semibold text-slate-200">Verification Engine Mode</label>
+                <select
+                  id="adminEngineMode"
+                  class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 text-slate-200 focus:border-truth-500 focus:outline-none"
+                >
+                  <option value="auto">Smart Auto (Residential API + CF Render)</option>
+                  <option value="cf_bypass">Deep Cloudflare Render (Stealth)</option>
+                  <option value="economy">Economy (Single Credit per Check)</option>
+                  <option value="custom_proxy">Custom Proxy (No Scraper API)</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <label class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-slate-800 bg-surface-950 px-3.5 py-2.5">
+                  <input id="adminAutoRetry" type="checkbox" checked class="h-4 w-4 rounded accent-truth-600" />
+                  <span class="font-medium text-slate-300">Auto-rotate keys on 401/403/429</span>
+                </label>
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- TAB 2: Proxy & Cookies -->
-        <div id="admTabProxy" class="hidden space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">Custom HTTP/HTTPS Proxy Pool (1 per line)</label>
-            <textarea
-              id="admProxyPoolInput"
-              rows="4"
-              spellcheck="false"
-              placeholder="http://user:pass@127.0.0.1:8080"
-              class="w-full rounded-xl bg-[#07080d] border border-slate-800 p-3 font-mono text-xs text-slate-200 placeholder-slate-600 outline-none"
-            ></textarea>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">Truth Social Session Cookies (Optional)</label>
-            <input
-              type="text"
-              id="admCookiesInput"
-              placeholder="_session_id=...; cf_clearance=..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#07080d] border border-slate-800 font-mono text-xs text-slate-200 placeholder-slate-600 outline-none"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">Custom User-Agent Override (Optional)</label>
-            <input
-              type="text"
-              id="admUserAgentInput"
-              placeholder="Mozilla/5.0 (Windows NT 10.0; Win64; x64)..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#07080d] border border-slate-800 font-mono text-xs text-slate-200 placeholder-slate-600 outline-none"
-            />
-          </div>
-        </div>
-
-        <!-- TAB 3: Site Controls & Themes -->
-        <div id="admTabSite" class="hidden space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Tab 2: Proxy & Cookies -->
+          <div id="adminTabProxy" class="hidden space-y-4">
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1.5">Max Batch Limit</label>
+              <label class="mb-1.5 block font-semibold text-slate-200">
+                Custom HTTP/HTTPS Proxy List (One per line, rotated automatically)
+              </label>
+              <textarea
+                id="adminProxyList"
+                rows="4"
+                placeholder="http://user:pass@ip:port&#10;http://ip:port"
+                class="w-full rounded-xl border border-slate-700 bg-surface-950 p-3 font-mono text-slate-200 placeholder-slate-600 focus:border-truth-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="mb-1.5 block font-semibold text-slate-200">Optional Truth Social Session Cookie Header</label>
+              <textarea
+                id="adminCookiesInput"
+                rows="2"
+                placeholder="cf_clearance=...; _session_id=..."
+                class="w-full rounded-xl border border-slate-700 bg-surface-950 p-3 font-mono text-slate-200 placeholder-slate-600 focus:border-truth-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div>
+              <label class="mb-1.5 block font-semibold text-slate-200">Custom User-Agent Override</label>
               <input
-                type="number"
-                id="admMaxBatchInput"
-                min="10"
-                max="10000"
-                value="1000"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#07080d] border border-slate-800 font-mono text-xs text-white outline-none"
+                id="adminUserAgent"
+                type="text"
+                placeholder="Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36"
+                class="w-full rounded-xl border border-slate-700 bg-surface-950 px-3.5 py-2.5 font-mono text-slate-200 placeholder-slate-600 focus:border-truth-500 focus:outline-none"
               />
             </div>
+          </div>
 
-            <!-- Glassmorphic Default Speed Dropdown -->
-            <div class="relative">
-              <label class="block text-xs font-bold text-slate-300 mb-1.5">Default Speed</label>
+          <!-- Tab 3: Diagnostics -->
+          <div id="adminTabLogs" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-200">Recent Function Diagnostics</span>
               <button
+                id="testEndpointBtn"
                 type="button"
-                onclick="toggleCustomDropdown('admDefaultSpeedMenu', event)"
-                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 text-xs font-bold text-white cursor-pointer"
+                class="rounded-lg bg-slate-800 px-3 py-1.5 font-semibold text-slate-200 hover:bg-slate-700"
               >
-                <span id="admDefSpeedLabel">1x (Safest)</span>
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-              <div id="admDefaultSpeedMenu" class="custom-dropdown-menu absolute left-0 right-0 mt-2 rounded-2xl bg-[#0c0e16]/95 border border-slate-800 shadow-2xl p-2 z-50 space-y-1">
-                <button type="button" onclick="selectAdminDefaultSpeed(1)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">1x (Safest)</button>
-                <button type="button" onclick="selectAdminDefaultSpeed(3)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">3x (Fast — Recommended)</button>
-                <button type="button" onclick="selectAdminDefaultSpeed(5)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">5x (Turbo)</button>
-                <button type="button" onclick="selectAdminDefaultSpeed(10)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">10x (Ultra — Multi-Key)</button>
-              </div>
-            </div>
-
-            <!-- Glassmorphic Default Delay Dropdown -->
-            <div class="relative">
-              <label class="block text-xs font-bold text-slate-300 mb-1.5">Default Delay</label>
-              <button
-                type="button"
-                onclick="toggleCustomDropdown('admDefaultDelayMenu', event)"
-                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 text-xs font-bold text-white cursor-pointer"
-              >
-                <span id="admDefDelayLabel">0.8s (Safe)</span>
-                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-              <div id="admDefaultDelayMenu" class="custom-dropdown-menu absolute left-0 right-0 mt-2 rounded-2xl bg-[#0c0e16]/95 border border-slate-800 shadow-2xl p-2 z-50 space-y-1">
-                <button type="button" onclick="selectAdminDefaultDelay(0)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">0s (No Delay)</button>
-                <button type="button" onclick="selectAdminDefaultDelay(150)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">0.15s (Hyper)</button>
-                <button type="button" onclick="selectAdminDefaultDelay(400)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">0.4s (Optimal)</button>
-                <button type="button" onclick="selectAdminDefaultDelay(800)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">0.8s (Safe)</button>
-                <button type="button" onclick="selectAdminDefaultDelay(1200)" class="dropdown-option-item w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white cursor-pointer">1.2s (Stealth)</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Theme Selector Cards -->
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-2">Interface Color Theme</label>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <button type="button" onclick="setAppTheme('crimson')" class="p-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 flex items-center gap-2 text-xs font-semibold text-white cursor-pointer">
-                <span class="w-3 h-3 rounded-full bg-rose-500"></span>Crimson
-              </button>
-              <button type="button" onclick="setAppTheme('emerald')" class="p-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 flex items-center gap-2 text-xs font-semibold text-white cursor-pointer">
-                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>Emerald
-              </button>
-              <button type="button" onclick="setAppTheme('cobalt')" class="p-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 flex items-center gap-2 text-xs font-semibold text-white cursor-pointer">
-                <span class="w-3 h-3 rounded-full bg-blue-500"></span>Cobalt
-              </button>
-              <button type="button" onclick="setAppTheme('amethyst')" class="p-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 flex items-center gap-2 text-xs font-semibold text-white cursor-pointer">
-                <span class="w-3 h-3 rounded-full bg-purple-500"></span>Amethyst
-              </button>
-              <button type="button" onclick="setAppTheme('gold')" class="p-2.5 rounded-xl bg-[#07080d] hover:bg-slate-900 border border-slate-800 flex items-center gap-2 text-xs font-semibold text-white cursor-pointer">
-                <span class="w-3 h-3 rounded-full bg-amber-500"></span>Solar Gold
+                Test @TruthSocial
               </button>
             </div>
-          </div>
-
-          <!-- Top Notice Banner Control -->
-          <div class="space-y-2">
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" id="admBannerEnabledInput" class="rounded border-slate-700 bg-slate-900 text-rose-500" />
-              <span class="text-xs font-bold text-slate-300">Show Top Notice / Maintenance Banner</span>
-            </label>
-            <input
-              type="text"
-              id="admBannerTextInput"
-              placeholder="e.g. High-speed residential nodes active!"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#07080d] border border-slate-800 text-xs text-slate-200 placeholder-slate-600 outline-none"
-            />
+            <pre
+              id="diagnosticOutput"
+              class="max-h-56 overflow-auto rounded-xl border border-slate-800 bg-surface-950 p-3.5 font-mono text-[11px] leading-relaxed text-slate-300"
+            >No diagnostics run yet. Click "Test @TruthSocial" to verify Cloud API + Proxy health.</pre>
           </div>
         </div>
 
-        <!-- TAB 4: Security & Backup -->
-        <div id="admTabSecurity" class="hidden space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">Change Admin Passcode</label>
-            <input
-              type="password"
-              id="admNewPasscodeInput"
-              placeholder="Leave blank to keep current passcode (Emrankaboom69)"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#07080d] border border-slate-800 font-mono text-xs text-white placeholder-slate-600 outline-none"
-            />
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-xs font-bold text-slate-300">Cross-Device JSON Config Backup &amp; Restore</label>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="copyJsonBackup()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
-                  Copy JSON Backup
-                </button>
-                <button type="button" onclick="restoreJsonBackup()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 cursor-pointer">
-                  Restore JSON
-                </button>
-              </div>
-            </div>
-            <textarea
-              id="admBackupJsonInput"
-              rows="3"
-              spellcheck="false"
-              placeholder="Paste JSON config backup here to sync all keys, proxies &amp; theme across devices..."
-              class="w-full rounded-xl bg-[#07080d] border border-slate-800 p-3 font-mono text-xs text-slate-300 placeholder-slate-600 outline-none"
-            ></textarea>
-          </div>
-        </div>
-
-        <!-- System Activity Logs -->
-        <div class="rounded-2xl bg-[#07080d] border border-slate-800/90 p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">System Activity Logs (Admin Only)</span>
-            <button type="button" onclick="clearAdminLogs()" class="text-[11px] text-slate-500 hover:text-slate-300 cursor-pointer">Clear</button>
-          </div>
-          <div id="adminLogBox" class="font-mono text-[11px] text-slate-300 max-h-28 overflow-y-auto space-y-1"></div>
-        </div>
-
-        <!-- Modal Footer -->
-        <div class="pt-3 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-[11px] text-slate-500">
-            Open trigger: <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-slate-300">5x Logo Click</kbd> or
-            <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-slate-300">Ctrl+Shift+A</kbd>
-          </span>
-
-          <div class="flex items-center gap-2.5">
+        <!-- Footer -->
+        <div class="flex items-center justify-between border-t border-slate-800 bg-surface-950/60 px-6 py-3.5">
+          <button
+            id="resetAdminDefaultsBtn"
+            type="button"
+            class="rounded-lg px-3 py-2 text-xs font-medium text-slate-400 hover:text-rose-300"
+          >
+            Clear All Cloud Keys
+          </button>
+          <div class="flex items-center gap-2">
             <button
+              id="cancelAdminBtn"
               type="button"
-              onclick="closeAdminModal()"
-              class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer"
+              class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
             >
               Close
             </button>
             <button
+              id="saveAdminBtn"
               type="button"
-              onclick="saveAdminSettings()"
-              class="theme-btn-primary px-5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
+              class="rounded-xl bg-truth-600 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-truth-600/25 hover:bg-truth-700"
             >
-              Save Settings
+              Save to Global Cloud
             </button>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- =========================================================
-       APPLICATION ENGINE & SELF-HEALING LOGIC
-       ========================================================= -->
-  <script>
-    const STORAGE_KEY = 'emran_truth_checker_cfg_v2';
-    const DEFAULT_PASSCODE = 'Emrankaboom69';
+    <!-- Toast Notification -->
+    <div
+      id="toastContainer"
+      class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"
+    ></div>
 
-    const SPEED_META = {
-      1: '1x (Safest)',
-      3: '3x (Fast — Recommended)',
-      5: '5x (Turbo)',
-      10: '10x (Ultra — Multi-Key)',
-    };
+    <script>
+      // ==========================================
+      // TRUTH SOCIAL ACCOUNT VERIFIER (GLOBAL CLOUD SYNC)
+      // ==========================================
+      const ADMIN_PASSCODE = 'Emrankaboom69';
+      const CONFIG_ENDPOINT = '/.netlify/functions/config';
+      const CHECK_ENDPOINT = '/.netlify/functions/check';
 
-    const DELAY_META = {
-      0: '0s (No Delay)',
-      150: '0.15s (Hyper)',
-      400: '0.4s (Optimal)',
-      800: '0.8s (Safe)',
-      1200: '1.2s (Stealth)',
-    };
+      let activePasscode = sessionStorage.getItem('ts_admin_passcode') || '';
 
-    const ENGINE_META = {
-      auto: 'Auto Smart (Residential IP → Chrome)',
-      cf_bypass: 'CF Bypass Mode (Residential + Chrome)',
-      economy: 'Economy Mode (JS Render Priority)',
-      custom_proxy: 'Custom Proxy Mode (HTTP/HTTPS Pool)',
-    };
-
-    const THEME_META = {
-      crimson: { label: 'Crimson', dot: 'bg-rose-500' },
-      emerald: { label: 'Emerald', dot: 'bg-emerald-500' },
-      cobalt: { label: 'Cobalt', dot: 'bg-blue-500' },
-      amethyst: { label: 'Amethyst', dot: 'bg-purple-500' },
-      gold: { label: 'Solar Gold', dot: 'bg-amber-500' },
-    };
-
-    // Load persisted config safely
-    function loadConfig() {
-      const defaults = {
-        passcode: DEFAULT_PASSCODE,
-        theme: 'crimson',
+      let cloudStatus = {
+        hasCloudKeys: false,
+        keyCount: 0,
+        hasCloudProxies: false,
         engineMode: 'auto',
-        endpoint: '/.netlify/functions/check',
+        autoRetry: true,
+        updatedAt: null,
+      };
+
+      let adminConfig = {
         apiKeys: [],
+        engineMode: 'auto',
+        autoRetry: true,
         proxies: [],
         cookies: '',
         userAgent: '',
-        autoRetry: true,
-        maxBatch: 1000,
-        defaultSpeed: 1,
-        defaultDelay: 800,
-        userCustomizedSpeed: false,
-        bannerEnabled: false,
-        bannerText: '',
+        updatedAt: null,
       };
 
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaults;
-        const parsed = JSON.parse(raw);
-        // Upgrade legacy default passcode automatically
-        if (!parsed.passcode || parsed.passcode === 'accshub2026') {
-          parsed.passcode = DEFAULT_PASSCODE;
-        }
-        // Upgrade old untouched 3x / 0.4s defaults to 1x (Safest) / 0.8s (Safe)
-        if (!parsed.userCustomizedSpeed && parsed.defaultSpeed === 3 && parsed.defaultDelay === 400) {
-          parsed.defaultSpeed = 1;
-          parsed.defaultDelay = 800;
-        }
-        return { ...defaults, ...parsed };
-      } catch {
-        return defaults;
+      let records = [];
+      let isRunning = false;
+      let abortRequested = false;
+      let activeFilter = 'all';
+      let copyFormat = 'url';
+      const exhaustedSessionKeys = new Set();
+
+      // DOM References
+      const profileInput = document.getElementById('profileInput');
+      const parsedCountPill = document.getElementById('parsedCountPill');
+      const startCheckBtn = document.getElementById('startCheckBtn');
+      const startBtnText = document.getElementById('startBtnText');
+      const stopCheckBtn = document.getElementById('stopCheckBtn');
+      const retryFailedBtn = document.getElementById('retryFailedBtn');
+      const retryCountInline = document.getElementById('retryCountInline');
+      const progressBar = document.getElementById('progressBar');
+      const progressLabel = document.getElementById('progressLabel');
+      const progressPercent = document.getElementById('progressPercent');
+      const liveOutputBox = document.getElementById('liveOutputBox');
+      const suspendedOutputBox = document.getElementById('suspendedOutputBox');
+      const resultsTableBody = document.getElementById('resultsTableBody');
+      const tableSearchInput = document.getElementById('tableSearchInput');
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
+          error: 'border-rose-500/40 bg-rose-950/90 text-rose-200',
+          warning: 'border-amber-500/40 bg-amber-950/90 text-amber-200',
+          info: 'border-indigo-500/40 bg-slate-900/95 text-slate-100',
+        };
+        toast.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 280);
+        }, 2800);
       }
-    }
 
-    let adminConfig = loadConfig();
-    let adminUnlocked = false;
-    let exhaustedKeysSet = new Set();
-    let sessionChecks = 0;
-    let sessionTotalLatency = 0;
-    let proxyRoundRobin = 0;
+      function updateApiHealthBadge() {
+        const dot = document.getElementById('apiHealthDot');
+        const text = document.getElementById('apiHealthText');
+        const mode = cloudStatus.engineMode || adminConfig.engineMode || 'auto';
+        const totalKeys = cloudStatus.keyCount || (adminConfig.apiKeys || []).length;
+        const hasProxy = cloudStatus.hasCloudProxies || (adminConfig.proxies || []).length > 0;
 
-    // Runtime Checker State
-    let parsedTargets = [];
-    let resultsList = [];
-    let resultsMap = new Map();
-    let activeConcurrency = adminConfig.defaultSpeed || 1;
-    let activeDelayMs = adminConfig.defaultDelay !== undefined ? adminConfig.defaultDelay : 800;
-    let autoHealEnabled = true;
-    let isChecking = false;
-    let stopRequested = false;
-    let activeFilter = 'all';
-    let renderScheduled = false;
-    let consecutiveErrors = 0;
-
-    function persistConfig() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(adminConfig));
-      } catch {}
-    }
-
-    // =========================================================
-    // THEME & DROPDOWN ENGINE
-    // =========================================================
-    function closeAllDropdowns() {
-      document.querySelectorAll('.custom-dropdown-menu.open').forEach((menu) => {
-        menu.classList.remove('open');
-      });
-      const speedChev = document.getElementById('speedChevron');
-      const delayChev = document.getElementById('delayChevron');
-      if (speedChev) speedChev.style.transform = '';
-      if (delayChev) delayChev.style.transform = '';
-    }
-
-    function toggleCustomDropdown(menuId, event) {
-      if (event) event.stopPropagation();
-      const target = document.getElementById(menuId);
-      if (!target) return;
-      const wasOpen = target.classList.contains('open');
-      closeAllDropdowns();
-      if (!wasOpen) {
-        target.classList.add('open');
-        if (menuId === 'speedMenu') {
-          const chev = document.getElementById('speedChevron');
-          if (chev) chev.style.transform = 'rotate(180deg)';
-        } else if (menuId === 'delayMenu') {
-          const chev = document.getElementById('delayChevron');
-          if (chev) chev.style.transform = 'rotate(180deg)';
+        if (mode === 'custom_proxy' && hasProxy) {
+          dot.className = 'h-2 w-2 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400';
+          text.textContent = 'Global Cloud Proxy Active';
+        } else if (totalKeys > 0) {
+          dot.className = 'h-2 w-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400';
+          text.textContent = `Global Cloud Ready (${totalKeys} Key${totalKeys > 1 ? 's' : ''})`;
+        } else {
+          dot.className = 'h-2 w-2 rounded-full bg-amber-400';
+          text.textContent = 'Cloud Key Not Set';
         }
       }
-    }
 
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.custom-dropdown-menu')) {
-        closeAllDropdowns();
-      }
-    });
-
-    function setAppTheme(themeKey) {
-      const key = THEME_META[themeKey] ? themeKey : 'crimson';
-      adminConfig.theme = key;
-      document.documentElement.setAttribute('data-theme', key);
-      const dot = document.getElementById('activeThemeDot');
-      const label = document.getElementById('activeThemeLabel');
-      if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${THEME_META[key].dot}`;
-      if (label) label.textContent = THEME_META[key].label;
-
-      document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
-        const active = btn.getAttribute('data-theme-opt') === key;
-        btn.classList.toggle('active-option', active);
-        const chk = btn.querySelector('.theme-check');
-        if (chk) chk.classList.toggle('hidden', !active);
-      });
-
-      persistConfig();
-      closeAllDropdowns();
-      requestAnimationFrame(positionFilterPill);
-    }
-    function selectSpeed(threads, persistChoice = false) {
-      activeConcurrency = Number(threads) || 1;
-      const label = document.getElementById('speedSelectedLabel');
-      if (label) label.textContent = SPEED_META[activeConcurrency] || `${activeConcurrency}x`;
-      document.querySelectorAll('[data-speed-opt]').forEach((btn) => {
-        const active = Number(btn.getAttribute('data-speed-opt')) === activeConcurrency;
-        btn.classList.toggle('active-option', active);
-        const chk = btn.querySelector('.speed-check');
-        if (chk) chk.classList.toggle('hidden', !active);
-      });
-      if (persistChoice) {
-        adminConfig.defaultSpeed = activeConcurrency;
-        adminConfig.userCustomizedSpeed = true;
-        persistConfig();
-      }
-      closeAllDropdowns();
-    }
-
-    function selectDelay(ms, persistChoice = false) {
-      activeDelayMs = Number(ms);
-      if (Number.isNaN(activeDelayMs)) activeDelayMs = 800;
-      const label = document.getElementById('delaySelectedLabel');
-      if (label) label.textContent = DELAY_META[activeDelayMs] || `${(activeDelayMs / 1000).toFixed(2)}s`;
-      document.querySelectorAll('[data-delay-opt]').forEach((btn) => {
-        const active = Number(btn.getAttribute('data-delay-opt')) === activeDelayMs;
-        btn.classList.toggle('active-option', active);
-        const chk = btn.querySelector('.delay-check');
-        if (chk) chk.classList.toggle('hidden', !active);
-      });
-      if (persistChoice) {
-        adminConfig.defaultDelay = activeDelayMs;
-        adminConfig.userCustomizedSpeed = true;
-        persistConfig();
-      }
-      closeAllDropdowns();
-    }
-
-    function toggleAutoHeal() {
-      autoHealEnabled = !autoHealEnabled;
-      const btn = document.getElementById('autoHealToggleBtn');
-      const dot = document.getElementById('autoHealDot');
-      const lbl = document.getElementById('autoHealLabel');
-      if (autoHealEnabled) {
-        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300 cursor-pointer';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        lbl.textContent = 'Auto-Heal: ON';
-      } else {
-        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-400 cursor-pointer';
-        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-        lbl.textContent = 'Auto-Heal: OFF';
-      }
-    }
-
-    // =========================================================
-    // TOAST & SOUND HELPERS (Safe for iFrame Preview & Mobile)
-    // =========================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
-      while (container.children.length >= 2) {
-        container.removeChild(container.firstChild);
-      }
-      const colors = {
-        success: 'border-emerald-500/40 bg-[#0b1512]/95 text-emerald-200',
-        error: 'border-rose-500/40 bg-[#180b10]/95 text-rose-200',
-        warn: 'border-amber-500/40 bg-[#17120a]/95 text-amber-200',
-        info: 'border-slate-700 bg-[#0d1018]/95 text-slate-200',
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-3.5 py-2 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-xl transition-all duration-200 ${colors[type] || colors.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(6px)';
-        setTimeout(() => el.remove(), 220);
-      }, 2400);
-    }
-
-    function copySafe(text, successMsg) {
-      if (!text) {
-        showToast('Nothing to copy', 'warn');
-        return;
-      }
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg, 'success');
-      } catch {
-        showToast('Copy failed', 'error');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function playCompletionChime() {
-      const toggle = document.getElementById('soundToggle');
-      if (!toggle || !toggle.checked) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const now = ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-          gain.gain.setValueAtTime(0.06, now + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + idx * 0.08);
-          osc.stop(now + idx * 0.08 + 0.26);
-        });
-      } catch {}
-    }
-
-    // =========================================================
-    // INPUT PARSING & FILE UPLOAD
-    // =========================================================
-    function cleanUsernameFromLine(line) {
-      let s = String(line || '').trim();
-      if (!s) return '';
-      s = s.replace(/^["']+|["']+$/g, '');
-      s = s.replace(/^https?:\/\/(www\.)?truthsocial\.com\//i, '');
-      s = s.replace(/^(www\.)?truthsocial\.com\//i, '');
-      s = s.split('?')[0].split('#')[0].split('/')[0];
-      s = s.replace(/^@+/, '').trim();
-      if (!/^[a-zA-Z0-9_]{1,30}$/.test(s)) return '';
-      return s;
-    }
-
-    function parseInputProfiles() {
-      const raw = document.getElementById('linksInput').value;
-      const lines = raw.split(/[\r\n,;\s]+/).filter(Boolean);
-      const seen = new Set();
-      const unique = [];
-      let dupes = 0;
-
-      for (const line of lines) {
-        const user = cleanUsernameFromLine(line);
-        if (!user) continue;
-        const key = user.toLowerCase();
-        if (seen.has(key)) {
-          dupes++;
-          continue;
-        }
-        seen.add(key);
-        unique.push({
-          username: user,
-          url: `https://truthsocial.com/@${user}`,
-        });
-      }
-
-      const maxLimit = Number(adminConfig.maxBatch) || 1000;
-      parsedTargets = unique.slice(0, maxLimit);
-
-      document.getElementById('readyCount').textContent = parsedTargets.length.toLocaleString();
-      const dupBadge = document.getElementById('duplicateBadge');
-      if (dupes > 0) {
-        dupBadge.textContent = `${dupes} duplicate${dupes > 1 ? 's' : ''} removed`;
-        dupBadge.classList.remove('hidden');
-      } else {
-        dupBadge.classList.add('hidden');
-      }
-    }
-
-    function handleFileUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = typeof reader.result === 'string' ? reader.result : '';
-        const box = document.getElementById('linksInput');
-        box.value = box.value.trim() ? `${box.value.trim()}\n${text.trim()}` : text.trim();
-        parseInputProfiles();
-        showToast(`Loaded ${file.name}`, 'success');
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    async function pasteFromClipboard() {
-      try {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          const text = await navigator.clipboard.readText();
-          if (text) {
-            const box = document.getElementById('linksInput');
-            box.value = box.value.trim() ? `${box.value.trim()}\n${text.trim()}` : text.trim();
-            parseInputProfiles();
-            showToast('Pasted from clipboard', 'success');
-            return;
+      // Fetch public readiness state from Netlify Blobs on page load (works on every PC & browser)
+      async function syncGlobalCloudStatus() {
+        try {
+          const res = await fetch(CONFIG_ENDPOINT, { method: 'GET' });
+          const data = await res.json();
+          if (data && data.ok) {
+            cloudStatus = {
+              hasCloudKeys: Boolean(data.hasCloudKeys),
+              keyCount: Number(data.keyCount || 0),
+              hasCloudProxies: Boolean(data.hasCloudProxies),
+              engineMode: data.engineMode || 'auto',
+              autoRetry: data.autoRetry !== false,
+              updatedAt: data.updatedAt || null,
+            };
           }
+        } catch {
+          // Ignore network error during initial load
         }
-      } catch {}
-      document.getElementById('linksInput').focus();
-      showToast('Press Ctrl+V to paste links', 'info');
-    }
-
-    function loadSampleProfiles() {
-      const samples = [
-        'https://truthsocial.com/@realDonaldTrump',
-        'https://truthsocial.com/@truthsocial',
-        'https://truthsocial.com/@alison_tucker_9207',
-        'https://truthsocial.com/@evangeline_price_4379',
-        'https://truthsocial.com/@suspended_demo_account_00',
-      ];
-      document.getElementById('linksInput').value = samples.join('\n');
-      parseInputProfiles();
-      showToast('Sample profiles loaded', 'info');
-    }
-
-    function clearWorkspace() {
-      if (isChecking) {
-        stopRequested = true;
+        updateApiHealthBadge();
       }
-      document.getElementById('linksInput').value = '';
-      parsedTargets = [];
-      resultsList = [];
-      resultsMap.clear();
-      parseInputProfiles();
-      updateAllStats(0);
-      scheduleTableRender();
-      document.getElementById('progressBarFill').style.width = '0%';
-      document.getElementById('progressStatusText').textContent = 'Idle — Ready to verify';
-      document.getElementById('speedRateLabel').textContent = '0.0/s';
-      document.getElementById('etaLabel').textContent = 'ETA: —';
-      document.getElementById('percentLabel').textContent = '0%';
-    }
 
-    // =========================================================
-    // VERIFICATION ENGINE (NETLIFY FUNCTION + PREVIEW SIMULATION)
-    // =========================================================
-    function getAvailableApiKeys() {
-      return (adminConfig.apiKeys || []).filter((k) => k && !exhaustedKeysSet.has(k));
-    }
-
-    function getNextCustomProxy() {
-      const list = adminConfig.proxies || [];
-      if (list.length === 0) return '';
-      const p = list[proxyRoundRobin % list.length];
-      proxyRoundRobin++;
-      return p;
-    }
-
-    async function verifySingleAccount(target) {
-      const start = performance.now();
-      const availableKeys = getAvailableApiKeys();
-      const endpoint = (adminConfig.endpoint || '/.netlify/functions/check').trim();
-
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 11000);
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            username: target.username,
-            url: target.url,
-            apiKeys: availableKeys,
-            hasAdminKeys: (adminConfig.apiKeys || []).length > 0,
-            engineMode: adminConfig.engineMode || 'auto',
-            autoRetry: adminConfig.autoRetry !== false,
-            proxy: getNextCustomProxy(),
-            cookies: adminConfig.cookies || '',
-            userAgent: adminConfig.userAgent || '',
-          }),
+      // Load full unmasked Admin Config using passcode from Netlify Blobs
+      async function fetchFullAdminConfig(passcode) {
+        const res = await fetch(CONFIG_ENDPOINT, {
+          method: 'GET',
+          headers: { 'X-Admin-Passcode': passcode },
         });
-        clearTimeout(timer);
-
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          throw new Error('PREVIEW_SANDBOX_FALLBACK');
-        }
-
         const data = await res.json();
-        const latencyMs = data.latencyMs || Math.round(performance.now() - start);
-
-        if (data.exhaustedKey) {
-          exhaustedKeysSet.add(data.exhaustedKey);
-          appendAdminLog(`Auto-skipped exhausted/invalid key (${data.exhaustedKey.slice(0, 8)}...)`, 'warn');
-          updateAdminTelemetry();
+        if (!res.ok || !data.ok || !data.authorized) {
+          throw new Error(data.error || 'Invalid Admin Passcode');
         }
-
-        sessionChecks++;
-        sessionTotalLatency += latencyMs;
-
-        return {
-          username: data.username || target.username,
-          url: target.url,
-          status: data.status || 'error',
-          detail: data.detail || data.details || data.reason || 'Checked',
-          latencyMs,
+        adminConfig = {
+          apiKeys: Array.isArray(data.config.apiKeys) ? data.config.apiKeys : [],
+          engineMode: data.config.engineMode || 'auto',
+          autoRetry: data.config.autoRetry !== false,
+          proxies: Array.isArray(data.config.proxies) ? data.config.proxies : [],
+          cookies: data.config.cookies || '',
+          userAgent: data.config.userAgent || '',
+          updatedAt: data.config.updatedAt || null,
         };
-      } catch (err) {
-        // If running inside sandboxed preview iframe without Netlify backend, provide realistic preview check
-        if (err.message === 'PREVIEW_SANDBOX_FALLBACK' || window.location.protocol === 'blob:' || window.location.hostname.includes('usercontent')) {
-          await new Promise((r) => setTimeout(r, 180 + Math.random() * 240));
-          const latencyMs = Math.round(performance.now() - start);
-          const lower = target.username.toLowerCase();
-          const isSuspended = lower.includes('suspend') || lower.includes('dead') || lower.includes('nonexistent') || lower.endsWith('_00');
-          sessionChecks++;
-          sessionTotalLatency += latencyMs;
-          return {
-            username: target.username,
-            url: target.url,
-            status: isSuspended ? 'suspended' : 'live',
-            detail: isSuspended
-              ? 'Account Suspended / Not Found (Preview Mode)'
-              : `Live — @${target.username} • Preview Ready`,
-            latencyMs,
-          };
+        cloudStatus.hasCloudKeys = adminConfig.apiKeys.length > 0;
+        cloudStatus.keyCount = adminConfig.apiKeys.length;
+        cloudStatus.hasCloudProxies = adminConfig.proxies.length > 0;
+        cloudStatus.engineMode = adminConfig.engineMode;
+        updateApiHealthBadge();
+        return adminConfig;
+      }
+
+      // Extract clean username from Truth Social link or @handle
+      function normalizeTruthUsername(raw) {
+        if (!raw) return '';
+        let str = raw.trim();
+        if (!str) return '';
+        str = str.replace(/^["',;\s]+|["',;\s]+$/g, '');
+        str = str.replace(/^https?:\/\/(www\.)?truthsocial\.com\//i, '');
+        str = str.split('?')[0].split('#')[0].split('/')[0];
+        str = str.replace(/^@+/, '').trim();
+        if (!/^[A-Za-z0-9_.-]{1,40}$/.test(str)) return '';
+        return str;
+      }
+
+      function parseInputAccounts(rawText) {
+        const lines = rawText.split(/[\r\n,\s]+/);
+        const seen = new Set();
+        const parsed = [];
+        for (const token of lines) {
+          const username = normalizeTruthUsername(token);
+          if (!username) continue;
+          const key = username.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          parsed.push({
+            username,
+            url: `https://truthsocial.com/@${username}`,
+          });
+        }
+        return parsed;
+      }
+
+      function formatAccountForCopy(item) {
+        if (copyFormat === 'handle') return `@${item.username}`;
+        if (copyFormat === 'plain') return item.username;
+        return `https://truthsocial.com/@${item.username}`;
+      }
+
+      function updateDashboardUI() {
+        const total = records.length;
+        const liveItems = records.filter((r) => r.status === 'live');
+        const suspendedItems = records.filter((r) => r.status === 'suspended');
+        const errorItems = records.filter((r) => r.status === 'error');
+        const completed = liveItems.length + suspendedItems.length + errorItems.length;
+
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statLive').textContent = liveItems.length;
+        document.getElementById('statSuspended').textContent = suspendedItems.length;
+        document.getElementById('statErrors').textContent = errorItems.length;
+
+        document.getElementById('liveBucketBadge').textContent = liveItems.length;
+        document.getElementById('suspendedBucketBadge').textContent = suspendedItems.length;
+        document.getElementById('tabCountAll').textContent = total;
+        document.getElementById('tabCountLive').textContent = liveItems.length;
+        document.getElementById('tabCountSuspended').textContent = suspendedItems.length;
+        document.getElementById('tabCountError').textContent = errorItems.length;
+        retryCountInline.textContent = errorItems.length;
+        retryFailedBtn.disabled = isRunning || errorItems.length === 0;
+
+        liveOutputBox.value = liveItems.map(formatAccountForCopy).join('\n');
+        suspendedOutputBox.value = suspendedItems.map(formatAccountForCopy).join('\n');
+
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        progressBar.style.width = `${pct}%`;
+        progressPercent.textContent = `${pct}%`;
+        if (total === 0) {
+          progressLabel.textContent = 'Ready to verify';
+        } else if (isRunning) {
+          progressLabel.textContent = `Checking ${completed} of ${total} accounts...`;
+        } else {
+          progressLabel.textContent = `Completed ${completed} of ${total} accounts`;
         }
 
-        const latencyMs = Math.round(performance.now() - start);
-        return {
-          username: target.username,
-          url: target.url,
-          status: 'error',
-          detail: err.name === 'AbortError' ? 'Timeout (11s)' : err.message || 'Network Error',
-          latencyMs,
-        };
-      }
-    }
-
-    async function runBatchVerification(targetsToRun, isRecoveryPass = false) {
-      const total = targetsToRun.length;
-      if (total === 0) return;
-
-      let cursor = 0;
-      let completed = 0;
-      const batchStart = performance.now();
-
-      const updateProgress = () => {
-        const pct = Math.round((completed / total) * 100);
-        const elapsedSec = Math.max(0.1, (performance.now() - batchStart) / 1000);
-        const rate = (completed / elapsedSec).toFixed(1);
-        const remaining = total - completed;
-        const etaSec = completed > 0 ? Math.ceil(remaining / (completed / elapsedSec)) : 0;
-
-        document.getElementById('progressBarFill').style.width = `${pct}%`;
-        document.getElementById('percentLabel').textContent = `${pct}%`;
-        document.getElementById('speedRateLabel').textContent = `${rate}/s`;
-        document.getElementById('etaLabel').textContent = completed === total ? 'Done' : `ETA: ${etaSec}s`;
-        document.getElementById('progressStatusText').textContent = isRecoveryPass
-          ? `Auto-Heal Recovery Pass: ${completed} / ${total} profiles`
-          : `Checking ${completed} / ${total} profiles (${activeConcurrency}x threads)...`;
-      };
-
-      updateProgress();
-
-      const worker = async () => {
-        while (!stopRequested) {
-          const idx = cursor++;
-          if (idx >= total) break;
-
-          const target = targetsToRun[idx];
-          const res = await verifySingleAccount(target);
-
-          // Store / update result
-          if (resultsMap.has(res.username.toLowerCase())) {
-            const existingIdx = resultsMap.get(res.username.toLowerCase());
-            resultsList[existingIdx] = res;
-          } else {
-            resultsMap.set(res.username.toLowerCase(), resultsList.length);
-            resultsList.push(res);
-          }
-
-          // Self-Healing Auto-Engine protection against consecutive blocks
-          if (res.status === 'error') {
-            consecutiveErrors++;
-            if (autoHealEnabled && consecutiveErrors >= 3 && activeConcurrency > 1) {
-              selectSpeed(1);
-              if (activeDelayMs < 800) selectDelay(800);
-              consecutiveErrors = 0;
-              showToast('Auto-Heal: Stepped down to 1x (Safest) to prevent WAF blocks', 'warn');
-              appendAdminLog('Auto-Heal triggered: stepped down concurrency to 1x + 0.8s delay', 'warn');
-            }
-          } else {
-            consecutiveErrors = 0;
-          }
-
-          completed++;
-          updateAllStats(parsedTargets.length);
-          updateProgress();
-          scheduleTableRender();
-
-          if (activeDelayMs > 0 && !stopRequested && cursor < total) {
-            await new Promise((r) => setTimeout(r, activeDelayMs));
-          }
-        }
-      };
-
-      const threadCount = Math.min(activeConcurrency, total);
-      const workers = Array.from({ length: threadCount }, () => worker());
-      await Promise.all(workers);
-    }
-
-    async function toggleChecking() {
-      if (isChecking) {
-        stopRequested = true;
-        document.getElementById('progressStatusText').textContent = 'Stopping active threads...';
-        return;
+        renderTable();
       }
 
-      parseInputProfiles();
-      if (parsedTargets.length === 0) {
-        showToast('Please paste at least one Truth Social profile link or @username', 'warn');
-        return;
-      }
+      function renderTable() {
+        const search = tableSearchInput.value.trim().toLowerCase();
+        const filtered = records.filter((r) => {
+          if (activeFilter !== 'all' && r.status !== activeFilter) return false;
+          if (search && !r.username.toLowerCase().includes(search)) return false;
+          return true;
+        });
 
-      isChecking = true;
-      stopRequested = false;
-      consecutiveErrors = 0;
-      resultsList = [];
-      resultsMap.clear();
-      updateAllStats(parsedTargets.length);
-      scheduleTableRender();
-
-      const btn = document.getElementById('startCheckBtn');
-      const btnText = document.getElementById('startBtnText');
-      const btnIcon = document.getElementById('startBtnIcon');
-      btn.classList.remove('theme-btn-primary');
-      btn.classList.add('bg-gradient-to-r', 'from-amber-500', 'to-orange-600', 'shadow-lg', 'shadow-amber-500/30');
-      btnText.textContent = 'Stop Checking';
-      btnIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" />';
-
-      await runBatchVerification(parsedTargets, false);
-
-      // Automatic Self-Healing Recovery Pass for failed links
-      if (!stopRequested && autoHealEnabled) {
-        const failedTargets = resultsList
-          .filter((r) => r.status === 'error')
-          .map((r) => ({ username: r.username, url: r.url }));
-
-        if (failedTargets.length > 0 && failedTargets.length <= 50) {
-          const prevSpeed = activeConcurrency;
-          const prevDelay = activeDelayMs;
-          selectSpeed(1);
-          selectDelay(600);
-          showToast(`Auto-Heal: Retrying ${failedTargets.length} error profile(s)...`, 'info');
-          await runBatchVerification(failedTargets, true);
-          selectSpeed(prevSpeed);
-          selectDelay(prevDelay);
-        }
-      }
-
-      isChecking = false;
-      btn.classList.remove('bg-gradient-to-r', 'from-amber-500', 'to-orange-600', 'shadow-lg', 'shadow-amber-500/30');
-      btn.classList.add('theme-btn-primary');
-      btnText.textContent = 'Start Checking';
-      btnIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
-      document.getElementById('progressStatusText').textContent = stopRequested
-        ? `Stopped — Checked ${resultsList.length} / ${parsedTargets.length} profiles`
-        : `Completed ${resultsList.length} / ${parsedTargets.length} profiles`;
-
-      updateAdminTelemetry();
-      if (!stopRequested) {
-        playCompletionChime();
-      }
-    }
-
-    async function retryErrorProfiles() {
-      if (isChecking) return;
-      const errorTargets = resultsList
-        .filter((r) => r.status === 'error')
-        .map((r) => ({ username: r.username, url: r.url }));
-
-      if (errorTargets.length === 0) {
-        showToast('No error profiles to retry', 'info');
-        return;
-      }
-
-      isChecking = true;
-      stopRequested = false;
-      const btnText = document.getElementById('startBtnText');
-      btnText.textContent = 'Stop Checking';
-
-      await runBatchVerification(errorTargets, true);
-
-      isChecking = false;
-      btnText.textContent = 'Start Checking';
-      document.getElementById('progressStatusText').textContent = `Retry complete — ${resultsList.length} profiles`;
-      playCompletionChime();
-    }
-
-    async function recheckSingleRow(username) {
-      if (isChecking) {
-        showToast('Wait for active batch to finish', 'warn');
-        return;
-      }
-      const target = { username, url: `https://truthsocial.com/@${username}` };
-      showToast(`Re-checking @${username}...`, 'info');
-      const res = await verifySingleAccount(target);
-      if (resultsMap.has(username.toLowerCase())) {
-        resultsList[resultsMap.get(username.toLowerCase())] = res;
-      }
-      updateAllStats(parsedTargets.length);
-      scheduleTableRender();
-    }
-
-    // =========================================================
-    // STATS, FILTER TABS & 60FPS TABLE RENDERING
-    // =========================================================
-    function triggerStatPop(el) {
-      if (!el) return;
-      el.classList.remove('stat-pop');
-      void el.offsetWidth;
-      el.classList.add('stat-pop');
-    }
-
-    function updateAllStats(targetTotal) {
-      let live = 0;
-      let suspended = 0;
-      let error = 0;
-
-      for (const r of resultsList) {
-        if (r.status === 'live') live++;
-        else if (r.status === 'suspended') suspended++;
-        else error++;
-      }
-
-      const checked = resultsList.length;
-      const denom = Math.max(1, checked);
-
-      const elChecked = document.getElementById('statChecked');
-      const elLive = document.getElementById('statLive');
-      const elSusp = document.getElementById('statSuspended');
-      const elErr = document.getElementById('statError');
-
-      if (elChecked.textContent !== String(checked)) {
-        elChecked.textContent = checked;
-        triggerStatPop(elChecked);
-      }
-      if (elLive.textContent !== String(live)) {
-        elLive.textContent = live;
-        triggerStatPop(elLive);
-      }
-      if (elSusp.textContent !== String(suspended)) {
-        elSusp.textContent = suspended;
-        triggerStatPop(elSusp);
-      }
-      if (elErr.textContent !== String(error)) {
-        elErr.textContent = error;
-        triggerStatPop(elErr);
-      }
-
-      document.getElementById('statTotalTarget').textContent = targetTotal || checked;
-      document.getElementById('statLivePct').textContent = `${checked ? Math.round((live / denom) * 100) : 0}%`;
-      document.getElementById('statSuspendedPct').textContent = `${checked ? Math.round((suspended / denom) * 100) : 0}%`;
-      document.getElementById('statErrorPct').textContent = `${checked ? Math.round((error / denom) * 100) : 0}%`;
-
-      document.getElementById('ratioLiveBar').style.width = `${checked ? (live / denom) * 100 : 0}%`;
-      document.getElementById('ratioSuspendedBar').style.width = `${checked ? (suspended / denom) * 100 : 0}%`;
-      document.getElementById('ratioErrorBar').style.width = `${checked ? (error / denom) * 100 : 0}%`;
-      document.getElementById('ratioSummaryText').textContent = `${live}L / ${suspended}S / ${error}E`;
-
-      document.getElementById('tabCountAll').textContent = checked;
-      document.getElementById('tabCountLive').textContent = live;
-      document.getElementById('tabCountSuspended').textContent = suspended;
-      document.getElementById('tabCountError').textContent = error;
-
-      const retryBtn = document.getElementById('retryErrorsBtn');
-      document.getElementById('retryErrorCount').textContent = error;
-      retryBtn.disabled = error === 0 || isChecking;
-
-      // Dynamic glow border when counts > 0
-      document.getElementById('cardLiveBox').style.boxShadow = live > 0 ? '0 0 24px -8px rgba(16, 185, 129, 0.35)' : '';
-      document.getElementById('cardSuspendedBox').style.boxShadow = suspended > 0 ? '0 0 24px -8px rgba(244, 63, 94, 0.35)' : '';
-      document.getElementById('cardErrorBox').style.boxShadow = error > 0 ? '0 0 24px -8px rgba(245, 158, 11, 0.35)' : '';
-
-      requestAnimationFrame(positionFilterPill);
-    }
-
-    function positionFilterPill() {
-      const container = document.getElementById('filterTabsContainer');
-      const pill = document.getElementById('filterActivePill');
-      if (!container || !pill) return;
-      const activeBtn = container.querySelector(`[data-filter="${activeFilter}"]`);
-      if (!activeBtn) return;
-
-      // Dynamic color change per selected filter tab
-      pill.className = 'absolute top-1 bottom-1 left-1 rounded-lg transition-all duration-250 ease-out pointer-events-none ';
-      if (activeFilter === 'live') {
-        pill.className += 'bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-500/30';
-      } else if (activeFilter === 'suspended') {
-        pill.className += 'bg-gradient-to-r from-rose-500 to-rose-600 shadow-lg shadow-rose-500/30';
-      } else if (activeFilter === 'error') {
-        pill.className += 'bg-gradient-to-r from-amber-500 to-amber-600 shadow-lg shadow-amber-500/30';
-      } else {
-        pill.className += 'theme-btn-primary';
-      }
-
-      pill.style.width = `${activeBtn.offsetWidth}px`;
-      pill.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
-    }
-
-    function setFilterTab(filter) {
-      activeFilter = filter;
-      document.querySelectorAll('.filter-tab-btn').forEach((btn) => {
-        const isAct = btn.getAttribute('data-filter') === filter;
-        btn.classList.toggle('text-white', isAct);
-        btn.classList.toggle('font-bold', isAct);
-        btn.classList.toggle('text-slate-400', !isAct);
-      });
-      positionFilterPill();
-      scheduleTableRender();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function scheduleTableRender() {
-      if (renderScheduled) return;
-      renderScheduled = true;
-      requestAnimationFrame(() => {
-        renderResultsTable();
-        renderScheduled = false;
-      });
-    }
-
-    function renderResultsTable() {
-      const tbody = document.getElementById('resultsTableBody');
-      const query = (document.getElementById('searchResultsInput').value || '').trim().toLowerCase().replace(/^@+/, '');
-
-      const filtered = resultsList.filter((item) => {
-        if (activeFilter !== 'all' && item.status !== activeFilter) return false;
-        if (query && !item.username.toLowerCase().includes(query)) return false;
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="py-12 text-center text-slate-500">
-              ${resultsList.length === 0
-                ? 'Paste your Truth Social profile links above and click <strong class="text-slate-300">Start Checking</strong>.'
-                : 'No matching profiles in this filter.'}
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      const visibleSlice = filtered.slice(0, 500);
-      tbody.innerHTML = visibleSlice
-        .map((row, idx) => {
-          let badgeHtml = '';
-          if (row.status === 'live') {
-            badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-bold text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live</span>`;
-          } else if (row.status === 'suspended') {
-            badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/35 text-[11px] font-bold text-rose-300"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Suspended</span>`;
-          } else {
-            badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[11px] font-bold text-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Error</span>`;
-          }
-
-          const safeUser = escapeHtml(row.username);
-          const safeUrl = escapeHtml(row.url);
-          const safeDetail = escapeHtml(row.detail);
-
-          return `
-            <tr class="hover:bg-slate-900/50 transition-colors">
-              <td class="py-3 px-4 font-mono text-slate-500">${idx + 1}</td>
-              <td class="py-3 px-4">
-                <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="font-mono text-sky-400 hover:text-sky-300 hover:underline inline-flex items-center gap-1">
-                  ${safeUrl}
-                </a>
-              </td>
-              <td class="py-3 px-4">${badgeHtml}</td>
-              <td class="py-3 px-4 text-slate-300 max-w-xs truncate" title="${safeDetail}">${safeDetail}</td>
-              <td class="py-3 px-4 font-mono text-slate-400">${row.latencyMs} ms</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onclick="copySafe('${safeUrl}', 'Copied @${safeUser}')"
-                    title="Copy Profile Link"
-                    class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 cursor-pointer"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <rect x="9" y="9" width="11" height="11" rx="2" />
-                      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="recheckSingleRow('${safeUser}')"
-                    title="Re-check Profile"
-                    class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 cursor-pointer"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5 19A9 9 0 0119 5" />
-                    </svg>
-                  </button>
-                </div>
+        if (filtered.length === 0) {
+          resultsTableBody.innerHTML = `
+            <tr>
+              <td colspan="6" class="px-4 py-10 text-center text-slate-500">
+                ${records.length === 0 ? 'Paste Truth Social profile links above and click <strong>Verify Accounts</strong> to begin.' : 'No accounts match the current filter.'}
               </td>
             </tr>
           `;
-        })
-        .join('');
-    }
-
-    function copyFilteredLinks(status) {
-      const links = resultsList.filter((r) => r.status === status).map((r) => r.url);
-      if (links.length === 0) {
-        showToast(`No ${status} links to copy`, 'warn');
-        return;
-      }
-      copySafe(links.join('\n'), `Copied ${links.length} ${status} links`);
-    }
-
-    function copyUsernamesOnly() {
-      const list = (activeFilter === 'all' ? resultsList : resultsList.filter((r) => r.status === activeFilter)).map(
-        (r) => `@${r.username}`
-      );
-      if (list.length === 0) {
-        showToast('No usernames to copy', 'warn');
-        return;
-      }
-      copySafe(list.join('\n'), `Copied ${list.length} @usernames`);
-    }
-
-    function exportResultsCsv() {
-      if (resultsList.length === 0) {
-        showToast('No results to export', 'warn');
-        return;
-      }
-      const rows = [
-        ['Username', 'ProfileURL', 'Status', 'Details', 'LatencyMs'].join(','),
-        ...resultsList.map((r) =>
-          [
-            r.username,
-            r.url,
-            r.status,
-            `"${String(r.detail || '').replace(/"/g, '""')}"`,
-            r.latencyMs,
-          ].join(',')
-        ),
-      ];
-      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `truth-social-results-${Date.now()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Exported ${resultsList.length} rows to CSV`, 'success');
-    }
-
-    // =========================================================
-    // EMRAN ADMIN COMMAND CENTER (5x LOGO CLICK / CTRL+SHIFT+A)
-    // =========================================================
-    let logoClickCount = 0;
-    let logoClickTimer = null;
-
-    function handleLogoClick() {
-      logoClickCount++;
-      clearTimeout(logoClickTimer);
-      logoClickTimer = setTimeout(() => {
-        logoClickCount = 0;
-      }, 1600);
-
-      if (logoClickCount >= 5) {
-        logoClickCount = 0;
-        openAdminModal();
-      }
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
-        e.preventDefault();
-        openAdminModal();
-      } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        if (document.getElementById('adminModal').classList.contains('hidden')) {
-          toggleChecking();
+          return;
         }
-      } else if (e.key === 'Escape') {
-        closeAllDropdowns();
-        closeAdminModal();
+
+        resultsTableBody.innerHTML = filtered
+          .map((item) => {
+            let badgeHtml = '';
+            if (item.status === 'live') {
+              badgeHtml = `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300 ring-1 ring-emerald-500/30"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Live</span>`;
+            } else if (item.status === 'suspended') {
+              badgeHtml = `<span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-2.5 py-0.5 font-semibold text-rose-300 ring-1 ring-rose-500/30"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>Suspended</span>`;
+            } else if (item.status === 'checking') {
+              badgeHtml = `<span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-semibold text-indigo-300"><span class="h-1.5 w-1.5 animate-ping rounded-full bg-indigo-400"></span>Checking...</span>`;
+            } else if (item.status === 'error') {
+              badgeHtml = `<span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-300 ring-1 ring-amber-500/30">Error</span>`;
+            } else {
+              badgeHtml = `<span class="inline-flex items-center rounded-full bg-slate-800 px-2.5 py-0.5 font-medium text-slate-400">Queued</span>`;
+            }
+
+            return `
+              <tr class="transition hover:bg-slate-800/35">
+                <td class="px-4 py-2.5 font-mono text-slate-500">${item.index}</td>
+                <td class="px-4 py-2.5">
+                  <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="font-mono font-semibold text-slate-100 hover:text-indigo-300 hover:underline">
+                    @${item.username}
+                  </a>
+                </td>
+                <td class="px-4 py-2.5">${badgeHtml}</td>
+                <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400">${item.detail || '—'}</td>
+                <td class="px-4 py-2.5 font-mono text-[11px] text-slate-500">${item.latencyMs ? `${item.latencyMs}ms` : '—'}</td>
+                <td class="px-4 py-2.5 text-right">
+                  <button
+                    type="button"
+                    onclick="recheckSingle('${item.username}')"
+                    class="rounded-md border border-slate-700 bg-surface-900 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 hover:text-white"
+                  >
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
       }
-    });
 
-    function openAdminModal() {
-      const modal = document.getElementById('adminModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      async function verifySingleAccount(target) {
+        const start = performance.now();
 
-      if (adminUnlocked) {
-        showAdminDashboard();
-      } else {
-        document.getElementById('adminLockView').classList.remove('hidden');
-        document.getElementById('adminDashboardView').classList.add('hidden');
-        document.getElementById('lockAdminBtn').classList.add('hidden');
-        document.getElementById('adminAuthError').classList.add('hidden');
-        const inp = document.getElementById('adminPasscodeInput');
-        inp.value = '';
-        setTimeout(() => inp.focus(), 60);
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 11000);
+
+          // Server function automatically reads Global Cloud Config from Netlify Blobs!
+          const res = await fetch(CHECK_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              username: target.username,
+              url: target.url,
+            }),
+          });
+          clearTimeout(timer);
+
+          const data = await res.json();
+          const latencyMs = data.latencyMs || Math.round(performance.now() - start);
+
+          if (data.exhaustedKey) {
+            exhaustedSessionKeys.add(data.exhaustedKey);
+          }
+
+          if (!res.ok) {
+            return {
+              status: 'error',
+              detail: data.reason || `HTTP ${res.status}`,
+              latencyMs,
+            };
+          }
+
+          return {
+            status: data.status || 'error',
+            detail: data.detail || data.reason || (data.httpStatus ? `HTTP ${data.httpStatus}` : 'Checked'),
+            latencyMs,
+          };
+        } catch (err) {
+          return {
+            status: 'error',
+            detail: err.name === 'AbortError' ? 'Timeout (11s)' : err.message || 'Network error',
+            latencyMs: Math.round(performance.now() - start),
+          };
+        }
       }
-    }
 
-    function closeAdminModal() {
-      const modal = document.getElementById('adminModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      closeAllDropdowns();
-    }
+      async function runBatchVerification(targetIndices) {
+        if (isRunning || targetIndices.length === 0) return;
 
-    function lockAdminPanel() {
-      adminUnlocked = false;
-      openAdminModal();
-      showToast('Admin Command Center locked', 'info');
-    }
+        isRunning = true;
+        abortRequested = false;
+        startCheckBtn.disabled = true;
+        stopCheckBtn.disabled = false;
+        startBtnText.textContent = 'Checking...';
 
-    function unlockAdminPanel(e) {
-      if (e) e.preventDefault();
-      const entered = (document.getElementById('adminPasscodeInput').value || '').trim();
-      const expected = (adminConfig.passcode || DEFAULT_PASSCODE).trim();
+        const concurrency = Number(document.getElementById('concurrencySelect').value) || 1;
+        const delayMs = Number(document.getElementById('delaySelect').value) || 0;
+        let cursor = 0;
 
-      if (entered === expected) {
-        adminUnlocked = true;
-        document.getElementById('adminAuthError').classList.add('hidden');
-        showAdminDashboard();
-        appendAdminLog('Admin authenticated successfully.', 'success');
-      } else {
-        document.getElementById('adminAuthError').classList.remove('hidden');
-      }
-    }
+        async function worker() {
+          while (!abortRequested) {
+            const pos = cursor++;
+            if (pos >= targetIndices.length) break;
+            const recIdx = targetIndices[pos];
+            const item = records[recIdx];
+            if (!item) continue;
 
-    function showAdminDashboard() {
-      document.getElementById('adminLockView').classList.add('hidden');
-      document.getElementById('adminDashboardView').classList.remove('hidden');
-      document.getElementById('lockAdminBtn').classList.remove('hidden');
+            item.status = 'checking';
+            item.detail = 'Verifying via Cloud Engine...';
+            updateDashboardUI();
 
-      // Populate fields
-      document.getElementById('admEndpointInput').value = adminConfig.endpoint || '/.netlify/functions/check';
-      document.getElementById('admApiKeysInput').value = (adminConfig.apiKeys || []).join('\n');
-      document.getElementById('admAutoRetryInput').checked = adminConfig.autoRetry !== false;
-      document.getElementById('admProxyPoolInput').value = (adminConfig.proxies || []).join('\n');
-      document.getElementById('admCookiesInput').value = adminConfig.cookies || '';
-      document.getElementById('admUserAgentInput').value = adminConfig.userAgent || '';
-      document.getElementById('admMaxBatchInput').value = adminConfig.maxBatch || 1000;
-      document.getElementById('admBannerEnabledInput').checked = Boolean(adminConfig.bannerEnabled);
-      document.getElementById('admBannerTextInput').value = adminConfig.bannerText || '';
-      document.getElementById('admNewPasscodeInput').value = '';
+            const outcome = await verifySingleAccount(item);
+            item.status = outcome.status;
+            item.detail = outcome.detail;
+            item.latencyMs = outcome.latencyMs;
+            updateDashboardUI();
 
-      selectAdminEngine(adminConfig.engineMode || 'auto', true);
-      selectAdminDefaultSpeed(adminConfig.defaultSpeed || 1, true);
-      selectAdminDefaultDelay(adminConfig.defaultDelay !== undefined ? adminConfig.defaultDelay : 800, true);
-      updateAdminKeyStats();
-      updateAdminTelemetry();
-    }
+            if (delayMs > 0 && !abortRequested) {
+              await new Promise((r) => setTimeout(r, delayMs));
+            }
+          }
+        }
 
-    function switchAdminTab(tab) {
-      const map = {
-        keys: 'admTabKeys',
-        proxy: 'admTabProxy',
-        site: 'admTabSite',
-        security: 'admTabSecurity',
-      };
-      Object.entries(map).forEach(([k, id]) => {
-        document.getElementById(id).classList.toggle('hidden', k !== tab);
-      });
-      document.querySelectorAll('.adm-tab-btn').forEach((btn) => {
-        const active = btn.getAttribute('data-adm-tab') === tab;
-        if (active) {
-          btn.className = 'adm-tab-btn theme-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer';
+        const workers = Array.from({ length: Math.min(concurrency, targetIndices.length) }, () => worker());
+        await Promise.all(workers);
+
+        isRunning = false;
+        startCheckBtn.disabled = false;
+        stopCheckBtn.disabled = true;
+        startBtnText.textContent = 'Verify Accounts';
+        updateDashboardUI();
+
+        if (abortRequested) {
+          showToast('Verification stopped by user.', 'warning');
         } else {
-          btn.className = 'adm-tab-btn px-3.5 py-2 rounded-xl bg-slate-900 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer';
+          const liveCount = records.filter((r) => r.status === 'live').length;
+          const suspCount = records.filter((r) => r.status === 'suspended').length;
+          showToast(`Done! ${liveCount} Live, ${suspCount} Suspended.`, 'success');
+        }
+      }
+
+      window.recheckSingle = async function (username) {
+        if (isRunning) return;
+        const idx = records.findIndex((r) => r.username.toLowerCase() === username.toLowerCase());
+        if (idx === -1) return;
+        await runBatchVerification([idx]);
+      };
+
+      // Input Parsing & File Upload
+      profileInput.addEventListener('input', () => {
+        const parsed = parseInputAccounts(profileInput.value);
+        parsedCountPill.textContent = `${parsed.length} account${parsed.length === 1 ? '' : 's'}`;
+      });
+
+      document.getElementById('fileUploadInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const existing = profileInput.value.trim();
+          profileInput.value = existing ? `${existing}\n${ev.target.result}` : ev.target.result;
+          profileInput.dispatchEvent(new Event('input'));
+          showToast(`Loaded ${file.name}`, 'info');
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('dedupeBtn').addEventListener('click', () => {
+        const parsed = parseInputAccounts(profileInput.value);
+        profileInput.value = parsed.map((p) => p.url).join('\n');
+        profileInput.dispatchEvent(new Event('input'));
+        showToast(`Cleaned & deduplicated (${parsed.length} unique accounts)`, 'info');
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (isRunning) return;
+        profileInput.value = '';
+        records = [];
+        parsedCountPill.textContent = '0 accounts';
+        updateDashboardUI();
+      });
+
+      startCheckBtn.addEventListener('click', () => {
+        const parsed = parseInputAccounts(profileInput.value);
+        if (parsed.length === 0) {
+          showToast('Please paste at least one Truth Social link or username.', 'warning');
+          return;
+        }
+        records = parsed.map((p, i) => ({
+          index: i + 1,
+          username: p.username,
+          url: p.url,
+          status: 'queued',
+          detail: 'Waiting in queue',
+          latencyMs: 0,
+        }));
+        updateDashboardUI();
+        runBatchVerification(records.map((_, i) => i));
+      });
+
+      stopCheckBtn.addEventListener('click', () => {
+        abortRequested = true;
+        stopCheckBtn.disabled = true;
+        progressLabel.textContent = 'Stopping active requests...';
+      });
+
+      retryFailedBtn.addEventListener('click', () => {
+        const failedIndices = records
+          .map((r, i) => (r.status === 'error' ? i : -1))
+          .filter((i) => i !== -1);
+        if (failedIndices.length === 0) return;
+        runBatchVerification(failedIndices);
+      });
+
+      // Copy Buttons & Format Switching
+      document.querySelectorAll('.copy-format-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          copyFormat = btn.dataset.copyFormat;
+          document.querySelectorAll('.copy-format-btn').forEach((b) => {
+            b.className = 'copy-format-btn rounded-md px-2.5 py-1 font-medium text-slate-400 hover:text-white';
+          });
+          btn.className = 'copy-format-btn rounded-md bg-truth-600 px-2.5 py-1 font-semibold text-white';
+          updateDashboardUI();
+        });
+      });
+
+      async function copyTextToClipboard(text, label) {
+        if (!text.trim()) {
+          showToast(`No ${label} accounts to copy yet.`, 'warning');
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          const count = text.split('\n').filter(Boolean).length;
+          showToast(`Copied ${count} ${label} account${count === 1 ? '' : 's'}!`, 'success');
+        } catch {
+          showToast('Clipboard blocked by browser permissions.', 'error');
+        }
+      }
+
+      document.getElementById('copyLiveBtn').addEventListener('click', () => {
+        copyTextToClipboard(liveOutputBox.value, 'Live');
+      });
+
+      document.getElementById('copySuspendedBtn').addEventListener('click', () => {
+        copyTextToClipboard(suspendedOutputBox.value, 'Suspended');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        if (records.length === 0) {
+          showToast('Nothing to export yet.', 'warning');
+          return;
+        }
+        const rows = [['Index', 'Username', 'Profile URL', 'Status', 'Detail', 'Latency (ms)']];
+        for (const r of records) {
+          rows.push([r.index, `@${r.username}`, r.url, r.status.toUpperCase(), `"${(r.detail || '').replace(/"/g, '""')}"`, r.latencyMs]);
+        }
+        const csvContent = rows.map((e) => e.join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `truth-social-results-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        showToast('Exported CSV report!', 'success');
+      });
+
+      // Filter Tabs & Search
+      document.querySelectorAll('.filter-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-tab-btn').forEach((b) => {
+            b.className = 'filter-tab-btn rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-white';
+          });
+          btn.className = 'filter-tab-btn rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white';
+          renderTable();
+        });
+      });
+
+      tableSearchInput.addEventListener('input', renderTable);
+
+      // ==========================================
+      // HIDDEN ADMIN PANEL (5 RAPID LOGO CLICKS + GLOBAL CLOUD SYNC)
+      // ==========================================
+      let logoClicks = 0;
+      let logoClickTimer = null;
+      const adminPasscodeModal = document.getElementById('adminPasscodeModal');
+      const adminPanelModal = document.getElementById('adminPanelModal');
+      const adminPasscodeInput = document.getElementById('adminPasscodeInput');
+      const passcodeErrorMsg = document.getElementById('passcodeErrorMsg');
+
+      document.getElementById('brandLogoTrigger').addEventListener('click', async () => {
+        logoClicks += 1;
+        clearTimeout(logoClickTimer);
+        logoClickTimer = setTimeout(() => {
+          logoClicks = 0;
+        }, 1800);
+
+        if (logoClicks >= 5) {
+          logoClicks = 0;
+          if (activePasscode === ADMIN_PASSCODE) {
+            await openAdminPanelWithCloudData(activePasscode);
+            return;
+          }
+          passcodeErrorMsg.classList.add('hidden');
+          adminPasscodeInput.value = '';
+          adminPasscodeModal.classList.remove('hidden');
+          adminPasscodeModal.classList.add('flex');
+          setTimeout(() => adminPasscodeInput.focus(), 60);
         }
       });
-    }
 
-    function selectAdminEngine(mode, silent = false) {
-      adminConfig.engineMode = mode;
-      document.getElementById('admEngineSelectedLabel').textContent = ENGINE_META[mode] || mode;
-      document.getElementById('admStatEngine').textContent =
-        mode === 'auto' ? 'Auto Smart' : mode === 'cf_bypass' ? 'CF Bypass' : mode === 'economy' ? 'Economy' : 'Custom Proxy';
-
-      document.querySelectorAll('[data-engine-opt]').forEach((btn) => {
-        const active = btn.getAttribute('data-engine-opt') === mode;
-        btn.classList.toggle('active-option', active);
-        const chk = btn.querySelector('.adm-engine-check');
-        if (chk) chk.classList.toggle('hidden', !active);
-      });
-      if (!silent) closeAllDropdowns();
-    }
-
-    function selectAdminDefaultSpeed(speed, silent = false) {
-      adminConfig.defaultSpeed = Number(speed) || 1;
-      adminConfig.userCustomizedSpeed = true;
-      document.getElementById('admDefSpeedLabel').textContent = SPEED_META[adminConfig.defaultSpeed] || `${adminConfig.defaultSpeed}x`;
-      selectSpeed(adminConfig.defaultSpeed);
-      if (!silent) closeAllDropdowns();
-    }
-
-    function selectAdminDefaultDelay(delay, silent = false) {
-      adminConfig.defaultDelay = Number(delay);
-      adminConfig.userCustomizedSpeed = true;
-      document.getElementById('admDefDelayLabel').textContent = DELAY_META[adminConfig.defaultDelay] || `${adminConfig.defaultDelay}ms`;
-      selectDelay(adminConfig.defaultDelay);
-      if (!silent) closeAllDropdowns();
-    }
-
-    function detectKeyProvider(entry) {
-      const s = String(entry || '').trim();
-      if (/^scrapedo\s*:/i.test(s)) return 'Scrape.do';
-      if (/^scrapingbee\s*:/i.test(s)) return 'ScrapingBee';
-      if (/^zenrows\s*:/i.test(s)) return 'ZenRows';
-      if (/^webscrapingai\s*:/i.test(s) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) {
-        return 'WebScraping.AI';
-      }
-      if (/^[0-9a-f]{40}$/i.test(s)) return 'ZenRows';
-      if (/^[A-Za-z0-9]{65,95}$/.test(s)) return 'ScrapingBee';
-      return 'ScraperAPI';
-    }
-
-    function updateAdminKeyStats() {
-      const keys = (document.getElementById('admApiKeysInput').value || '')
-        .split(/[\r\n,]+/)
-        .map((k) => k.trim())
-        .filter(Boolean);
-
-      const counts = {};
-      keys.forEach((k) => {
-        const p = detectKeyProvider(k);
-        counts[p] = (counts[p] || 0) + 1;
+      document.getElementById('closePasscodeModalBtn').addEventListener('click', () => {
+        adminPasscodeModal.classList.add('hidden');
+        adminPasscodeModal.classList.remove('flex');
       });
 
-      const activeCount = keys.filter((k) => !exhaustedKeysSet.has(k)).length;
-      document.getElementById('admActiveKeysBadge').textContent = `${activeCount} active keys`;
-      document.getElementById('admStatKeys').textContent = activeCount;
-      document.getElementById('admStatSkipped').textContent = exhaustedKeysSet.size;
+      document.getElementById('adminPasscodeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const entered = adminPasscodeInput.value.trim();
+        const submitBtn = document.getElementById('unlockAdminSubmitBtn');
 
-      const summary = Object.entries(counts)
-        .map(([p, c]) => `${p}: ${c}`)
-        .join(' • ');
-      document.getElementById('admProviderBreakdown').textContent = summary
-        ? `Detected Providers — ${summary}`
-        : 'Auto-detects ScraperAPI & WebScraping.AI (UUID) automatically — automatically skips exhausted keys.';
-    }
+        if (entered !== ADMIN_PASSCODE) {
+          passcodeErrorMsg.textContent = 'Incorrect passcode. Access denied.';
+          passcodeErrorMsg.classList.remove('hidden');
+          adminPasscodeInput.value = '';
+          adminPasscodeInput.focus();
+          return;
+        }
 
-    function uploadAdminKeysFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = typeof reader.result === 'string' ? reader.result : '';
-        const box = document.getElementById('admApiKeysInput');
-        box.value = box.value.trim() ? `${box.value.trim()}\n${text.trim()}` : text.trim();
-        updateAdminKeyStats();
-        appendAdminLog(`Imported keys from ${file.name}`, 'info');
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function dedupeAdminKeys() {
-      const box = document.getElementById('admApiKeysInput');
-      const lines = box.value.split(/[\r\n,]+/).map((l) => l.trim()).filter(Boolean);
-      const unique = Array.from(new Set(lines));
-      box.value = unique.join('\n');
-      updateAdminKeyStats();
-      showToast(`Deduplicated to ${unique.length} unique keys`, 'success');
-    }
-
-    function resetExhaustedKeys() {
-      exhaustedKeysSet.clear();
-      updateAdminKeyStats();
-      appendAdminLog('Reset skipped/exhausted keys pool.', 'info');
-      showToast('Skipped keys pool cleared', 'success');
-    }
-
-    function updateAdminTelemetry() {
-      document.getElementById('admStatChecks').textContent = sessionChecks;
-      const avg = sessionChecks > 0 ? Math.round(sessionTotalLatency / sessionChecks) : 0;
-      document.getElementById('admStatLatency').textContent = `${avg} ms`;
-    }
-
-    function appendAdminLog(msg, level = 'info') {
-      const box = document.getElementById('adminLogBox');
-      if (!box) return;
-      const now = new Date().toTimeString().slice(0, 8);
-      const color =
-        level === 'success'
-          ? 'text-emerald-400'
-          : level === 'error'
-            ? 'text-rose-400'
-            : level === 'warn'
-              ? 'text-amber-400'
-              : 'text-slate-300';
-      const line = document.createElement('div');
-      line.className = color;
-      line.textContent = `[${now}] ${msg}`;
-      box.appendChild(line);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function clearAdminLogs() {
-      const box = document.getElementById('adminLogBox');
-      if (box) box.innerHTML = '';
-    }
-
-    async function testEngineHealth() {
-      const btn = document.getElementById('testHealthBtn');
-      const statusEl = document.getElementById('healthProbeInlineResult');
-      btn.disabled = true;
-      statusEl.className = 'text-xs font-mono text-amber-300';
-      statusEl.textContent = 'Probing @truthsocial...';
-
-      // Temporarily read current textarea keys for test
-      const tempKeys = (document.getElementById('admApiKeysInput').value || '')
-        .split(/[\r\n,]+/)
-        .map((k) => k.trim())
-        .filter(Boolean);
-      const prevKeys = adminConfig.apiKeys;
-      adminConfig.apiKeys = tempKeys;
-
-      const res = await verifySingleAccount({
-        username: 'truthsocial',
-        url: 'https://truthsocial.com/@truthsocial',
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Loading Global Cloud Settings...';
+        try {
+          await openAdminPanelWithCloudData(entered);
+          activePasscode = entered;
+          sessionStorage.setItem('ts_admin_passcode', entered);
+          adminPasscodeModal.classList.add('hidden');
+          adminPasscodeModal.classList.remove('flex');
+        } catch (err) {
+          passcodeErrorMsg.textContent = err.message || 'Failed to load cloud settings.';
+          passcodeErrorMsg.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Unlock Global Admin Panel';
+        }
       });
 
-      adminConfig.apiKeys = prevKeys;
-      btn.disabled = false;
+      async function openAdminPanelWithCloudData(passcode) {
+        await fetchFullAdminConfig(passcode);
 
-      if (res.status === 'live') {
-        statusEl.className = 'text-xs font-mono text-emerald-400';
-        statusEl.textContent = `Connected (${res.latencyMs}ms)`;
-        appendAdminLog(`Health Probe OK: @truthsocial verified in ${res.latencyMs}ms`, 'success');
-      } else {
-        statusEl.className = 'text-xs font-mono text-rose-400';
-        statusEl.textContent = res.detail;
-        appendAdminLog(`Health Probe Warning: ${res.detail}`, 'error');
-      }
-      updateAdminTelemetry();
-    }
+        document.getElementById('adminApiKeysInput').value = (adminConfig.apiKeys || []).join('\n');
+        document.getElementById('adminEngineMode').value = adminConfig.engineMode || 'auto';
+        document.getElementById('adminAutoRetry').checked = adminConfig.autoRetry !== false;
+        document.getElementById('adminProxyList').value = (adminConfig.proxies || []).join('\n');
+        document.getElementById('adminCookiesInput').value = adminConfig.cookies || '';
+        document.getElementById('adminUserAgent').value = adminConfig.userAgent || '';
 
-    function applySiteControlsUI() {
-      const banner = document.getElementById('siteNoticeBanner');
-      const bannerText = document.getElementById('siteNoticeText');
-      if (adminConfig.bannerEnabled && adminConfig.bannerText) {
-        bannerText.textContent = adminConfig.bannerText;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
+        const count = (adminConfig.apiKeys || []).length;
+        document.getElementById('keyPoolCountBadge').textContent = `${count} key${count === 1 ? '' : 's'} active`;
+        document.getElementById('cloudSyncTimestamp').textContent = adminConfig.updatedAt
+          ? `Last Synced: ${new Date(adminConfig.updatedAt).toLocaleString()}`
+          : 'Ready to Sync';
+
+        adminPanelModal.classList.remove('hidden');
+        adminPanelModal.classList.add('flex');
       }
 
-      const maxLimitBadge = document.getElementById('maxLimitBadge');
-      if (maxLimitBadge) {
-        maxLimitBadge.textContent = `MAX ${(Number(adminConfig.maxBatch) || 1000).toLocaleString()} / BATCH`;
-      }
-    }
+      document.getElementById('adminApiKeysInput').addEventListener('input', (e) => {
+        const keys = e.target.value
+          .split(/[\r\n,]+/)
+          .map((k) => k.trim())
+          .filter(Boolean);
+        document.getElementById('keyPoolCountBadge').textContent = `${keys.length} key${keys.length === 1 ? '' : 's'} active`;
+      });
 
-    function saveAdminSettings() {
-      adminConfig.endpoint = (document.getElementById('admEndpointInput').value || '/.netlify/functions/check').trim();
-      adminConfig.apiKeys = (document.getElementById('admApiKeysInput').value || '')
-        .split(/[\r\n,]+/)
-        .map((k) => k.trim())
-        .filter(Boolean);
-      adminConfig.autoRetry = document.getElementById('admAutoRetryInput').checked;
-      adminConfig.proxies = (document.getElementById('admProxyPoolInput').value || '')
-        .split(/[\r\n]+/)
-        .map((p) => p.trim())
-        .filter(Boolean);
-      adminConfig.cookies = (document.getElementById('admCookiesInput').value || '').trim();
-      adminConfig.userAgent = (document.getElementById('admUserAgentInput').value || '').trim();
-      adminConfig.maxBatch = Math.max(10, Number(document.getElementById('admMaxBatchInput').value) || 1000);
-      adminConfig.bannerEnabled = document.getElementById('admBannerEnabledInput').checked;
-      adminConfig.bannerText = (document.getElementById('admBannerTextInput').value || '').trim();
-
-      const newPass = (document.getElementById('admNewPasscodeInput').value || '').trim();
-      if (newPass) {
-        adminConfig.passcode = newPass;
-        document.getElementById('admNewPasscodeInput').value = '';
+      function closeAdminPanel() {
+        adminPanelModal.classList.add('hidden');
+        adminPanelModal.classList.remove('flex');
       }
 
-      persistConfig();
-      applySiteControlsUI();
-      updateAdminKeyStats();
-      parseInputProfiles();
-      appendAdminLog('Configuration saved and applied.', 'success');
-      showToast('Admin settings saved & applied', 'success');
-    }
+      document.getElementById('closeAdminPanelBtn').addEventListener('click', closeAdminPanel);
+      document.getElementById('cancelAdminBtn').addEventListener('click', closeAdminPanel);
 
-    function copyJsonBackup() {
-      const json = JSON.stringify(adminConfig, null, 2);
-      document.getElementById('admBackupJsonInput').value = json;
-      copySafe(json, 'Copied JSON config backup');
-    }
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.adminTab;
+          document.querySelectorAll('.admin-tab-btn').forEach((b) => {
+            b.className = 'admin-tab-btn rounded-lg px-3 py-1.5 font-medium text-slate-400 hover:text-white';
+          });
+          btn.className = 'admin-tab-btn rounded-lg bg-truth-600 px-3 py-1.5 font-semibold text-white';
 
-    function restoreJsonBackup() {
-      const raw = (document.getElementById('admBackupJsonInput').value || '').trim();
-      if (!raw) {
-        showToast('Paste JSON backup first', 'warn');
-        return;
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        adminConfig = { ...adminConfig, ...parsed };
-        persistConfig();
-        setAppTheme(adminConfig.theme);
-        showAdminDashboard();
-        applySiteControlsUI();
-        appendAdminLog('JSON backup restored across config.', 'success');
-        showToast('JSON backup restored!', 'success');
-      } catch {
-        showToast('Invalid JSON format', 'error');
-      }
-    }
+          document.getElementById('adminTabApi').classList.toggle('hidden', tab !== 'api');
+          document.getElementById('adminTabProxy').classList.toggle('hidden', tab !== 'proxy');
+          document.getElementById('adminTabLogs').classList.toggle('hidden', tab !== 'logs');
+        });
+      });
 
-    // Boot Application UI
-    setAppTheme(adminConfig.theme || 'crimson');
-    selectSpeed(adminConfig.defaultSpeed || 1);
-    selectDelay(adminConfig.defaultDelay !== undefined ? adminConfig.defaultDelay : 800);
-    applySiteControlsUI();
-    parseInputProfiles();
-    appendAdminLog('Emran Admin Command Center v2.0 initialized.', 'info');
-    requestAnimationFrame(positionFilterPill);
-  </script>
-</body>
+      document.getElementById('saveAdminBtn').addEventListener('click', async () => {
+        const saveBtn = document.getElementById('saveAdminBtn');
+        const parsedKeys = document.getElementById('adminApiKeysInput').value
+          .split(/[\r\n,]+/)
+          .map((k) => k.trim())
+          .filter(Boolean);
+        const parsedProxies = document.getElementById('adminProxyList').value
+          .split(/[\r\n]+/)
+          .map((p) => p.trim())
+          .filter(Boolean);
+
+        const newConfig = {
+          apiKeys: parsedKeys,
+          engineMode: document.getElementById('adminEngineMode').value,
+          autoRetry: document.getElementById('adminAutoRetry').checked,
+          proxies: parsedProxies,
+          cookies: document.getElementById('adminCookiesInput').value.trim(),
+          userAgent: document.getElementById('adminUserAgent').value.trim(),
+        };
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving to Cloud...';
+
+        try {
+          const res = await fetch(CONFIG_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Admin-Passcode': activePasscode || ADMIN_PASSCODE,
+            },
+            body: JSON.stringify({
+              passcode: activePasscode || ADMIN_PASSCODE,
+              config: newConfig,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Failed to save to Global Cloud');
+          }
+
+          adminConfig = data.config;
+          cloudStatus = {
+            hasCloudKeys: adminConfig.apiKeys.length > 0,
+            keyCount: adminConfig.apiKeys.length,
+            hasCloudProxies: adminConfig.proxies.length > 0,
+            engineMode: adminConfig.engineMode,
+            autoRetry: adminConfig.autoRetry !== false,
+            updatedAt: adminConfig.updatedAt,
+          };
+          exhaustedSessionKeys.clear();
+          updateApiHealthBadge();
+          closeAdminPanel();
+          showToast('Saved to Global Cloud! Active on ALL PCs & browsers now.', 'success');
+        } catch (err) {
+          showToast(err.message || 'Cloud save error', 'error');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save to Global Cloud';
+        }
+      });
+
+      document.getElementById('resetAdminDefaultsBtn').addEventListener('click', () => {
+        document.getElementById('adminApiKeysInput').value = '';
+        document.getElementById('adminProxyList').value = '';
+        document.getElementById('adminCookiesInput').value = '';
+        document.getElementById('adminUserAgent').value = '';
+        document.getElementById('keyPoolCountBadge').textContent = '0 keys active';
+        showToast('Cleared fields — click "Save to Global Cloud" to apply.', 'info');
+      });
+
+      document.getElementById('testEndpointBtn').addEventListener('click', async () => {
+        const out = document.getElementById('diagnosticOutput');
+        out.textContent = 'Testing Cloud Endpoint with @TruthSocial...';
+        const res = await verifySingleAccount({
+          username: 'TruthSocial',
+          url: 'https://truthsocial.com/@TruthSocial',
+        });
+        out.textContent = JSON.stringify(
+          {
+            cloudStatus,
+            testTarget: '@TruthSocial',
+            result: res,
+            timestamp: new Date().toISOString(),
+          },
+          null,
+          2
+        );
+      });
+
+      // Initialize Global Cloud Status on Page Load
+      syncGlobalCloudStatus();
+      updateDashboardUI();
+    </script>
+  </body>
 </html>
