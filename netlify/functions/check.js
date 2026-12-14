@@ -1,6 +1,7 @@
 /**
  * Netlify Serverless Function: Truth Social Account Verifier
  * Features:
+ * - Automatically reads Global Cloud Admin Settings (Netlify Blobs) so saving once works on all PCs & browsers
  * - Multi-provider support: ScraperAPI, WebScraping.AI (auto-detected UUID), Scrape.do, ScrapingBee & ZenRows
  * - Automatic key failover when a key's free trial credits run out, return 401/429, or hit 403 WAF
  * - Residential IP priority + Headless Chrome Render fallback within < 8.8s Netlify limit
@@ -11,6 +12,7 @@ const http = require('http');
 const https = require('https');
 const tls = require('tls');
 const zlib = require('zlib');
+const { getStore, connectLambda } = require('@netlify/blobs');
 
 const CORS_HEADERS = {
   'Content-Type': 'application/json',
@@ -21,6 +23,22 @@ const CORS_HEADERS = {
 
 const DEFAULT_BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+/**
+ * Load site-wide Admin Settings saved in Netlify Blobs (shared across all PCs & browsers)
+ */
+async function loadGlobalCloudConfig(event) {
+  try {
+    if (event && event.blobs) {
+      connectLambda(event);
+    }
+    const store = getStore({ name: 'truth-verifier-global', consistency: 'strong' });
+    const data = await store.get('admin-settings', { type: 'json' });
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Build realistic Chrome 131 headers for Truth Social
@@ -199,14 +217,12 @@ async function singleScraperAttempt(rawKeyEntry, targetUrl, timeoutMs, options =
     endpointUrl = `https://api.zenrows.com/v1/?${params.toString()}`;
     forwardHeaders = {};
   } else if (provider === 'webscrapingai') {
-    const upstreamTimeout = Math.max(2000, Math.min(8000, timeoutMs - 400));
     const params = new URLSearchParams({
       api_key: apiKey,
       url: targetUrl,
       js: options.render ? 'true' : 'false',
       proxy: options.residential !== false ? 'residential' : 'datacenter',
       country: 'us',
-      timeout: String(upstreamTimeout),
     });
     endpointUrl = `https://api.webscraping.ai/html?${params.toString()}`;
     forwardHeaders = {};
@@ -424,7 +440,7 @@ async function verifyTruthSocialAccount(apiKeys, username, options = {}, startTi
             ? detectScraperGatewayError(res1.text, res1.hasTargetStatusHeader)
             : null;
 
-        if (res1.status === 401 || (gatewayErr && gatewayErr.isCreditExhausted)) {
+        if (res1.status === 401 || (gatewayErr && (gatewayErr.isCreditExhausted || gatewayErr.isPlanRestriction))) {
           lastResult = {
             ...res1,
             status: res1.status === 401 ? 401 : 429,
@@ -432,7 +448,7 @@ async function verifyTruthSocialAccount(apiKeys, username, options = {}, startTi
             exhaustedKey: currentKey,
             gatewayError: gatewayErr ? gatewayErr.message : 'Invalid API Key (401)',
           };
-          continue; // Immediately try next key in pool!
+          continue; // Immediately try next key in pool without wasting time on Tier 2!
         }
 
         const isJsonBody = res1.text && res1.text.trim().startsWith('{');
@@ -451,9 +467,9 @@ async function verifyTruthSocialAccount(apiKeys, username, options = {}, startTi
     }
 
     // Tier 2: Headless Chrome JS Render fallback if remaining budget allows
-    if ((allowRetry || mode === 'economy') && remainingMs() > 2400) {
+    if ((allowRetry || mode === 'economy') && remainingMs() > 2200) {
       try {
-        const res2 = await singleScraperAttempt(currentKey, profileUrl, Math.min(5500, remainingMs()), {
+        const res2 = await singleScraperAttempt(currentKey, profileUrl, Math.min(5200, remainingMs()), {
           ...options,
           residential: mode === 'cf_bypass',
           render: true,
@@ -465,7 +481,7 @@ async function verifyTruthSocialAccount(apiKeys, username, options = {}, startTi
             ? detectScraperGatewayError(res2.text, res2.hasTargetStatusHeader)
             : null;
 
-        if (res2.status === 401 || (gatewayErr2 && gatewayErr2.isCreditExhausted)) {
+        if (res2.status === 401 || (gatewayErr2 && (gatewayErr2.isCreditExhausted || gatewayErr2.isPlanRestriction))) {
           lastResult = {
             ...res2,
             status: res2.status === 401 ? 401 : 429,
@@ -539,11 +555,14 @@ function parseProfileHtml(html, username, latencyMs) {
   const ogTitle = ogMatch && ogMatch[1] ? ogMatch[1].trim() : '';
   const pageTitle = titleMatch && titleMatch[1] ? titleMatch[1].trim() : '';
   const handleNeedle = `@${username.toLowerCase()}`;
+  const acctNeedle = `"acct":"${username.toLowerCase()}"`;
+  const userNeedle = `"username":"${username.toLowerCase()}"`;
 
   if (
     ogTitle.toLowerCase().includes(handleNeedle) ||
     pageTitle.toLowerCase().includes(handleNeedle) ||
-    lower.includes(`"acct":"${username.toLowerCase()}"`)
+    lower.includes(acctNeedle) ||
+    lower.includes(userNeedle)
   ) {
     const label = ogTitle || `@${username}`;
     const msg = `Live — ${label} (CF Bypassed)`;
@@ -595,19 +614,45 @@ exports.handler = async (event) => {
       });
     }
 
-    const rawKeyList = Array.isArray(body.apiKeys)
-      ? body.apiKeys
-      : body.hasAdminKeys
-        ? []
-        : String(body.apiKey || process.env.SCRAPER_API_KEYS || process.env.SCRAPER_API_KEY || '')
-            .split(/[\r\n,]+/)
-            .map((k) => k.trim())
-            .filter(Boolean);
+    // Load Global Cloud Config (saved from Admin Panel on any PC/Browser)
+    const cloudConfig = await loadGlobalCloudConfig(event);
+    const cloudKeys = cloudConfig && Array.isArray(cloudConfig.apiKeys) ? cloudConfig.apiKeys : [];
+    const cloudProxies = cloudConfig && Array.isArray(cloudConfig.proxies) ? cloudConfig.proxies : [];
+    const envKeys = String(process.env.SCRAPER_API_KEYS || process.env.SCRAPER_API_KEY || '')
+      .split(/[\r\n,]+/)
+      .map((k) => k.trim())
+      .filter(Boolean);
 
-    if (rawKeyList.length === 0 && body.engineMode !== 'custom_proxy') {
-      const msg = body.hasAdminKeys
-        ? 'All Admin API Keys exhausted/invalid — Add new free key in Admin Panel'
-        : 'Missing API Key(s) — Add free key in Admin Panel (5x Logo Click)';
+    const effectiveEngineMode =
+      body.engineMode && body.engineMode !== 'auto'
+        ? body.engineMode
+        : (cloudConfig && cloudConfig.engineMode) || body.engineMode || 'auto';
+
+    // Priority: 1. Global Cloud Admin Keys (when saved in Blobs) -> 2. Client Keys -> 3. Netlify Env Keys
+    const rawKeyList =
+      cloudKeys.length > 0
+        ? cloudKeys
+        : Array.isArray(body.apiKeys) && body.apiKeys.length > 0
+          ? body.apiKeys
+          : body.hasAdminKeys
+            ? []
+            : body.apiKey
+              ? [String(body.apiKey).trim()]
+              : envKeys;
+
+    const effectiveProxy =
+      body.proxy || (cloudProxies.length > 0 ? cloudProxies[Math.floor(Math.random() * cloudProxies.length)] : '');
+    const effectiveCookies = body.cookies || (cloudConfig && cloudConfig.cookies) || '';
+    const effectiveUserAgent = body.userAgent || (cloudConfig && cloudConfig.userAgent) || '';
+    const effectiveAutoRetry =
+      typeof body.autoRetry === 'boolean'
+        ? body.autoRetry
+        : cloudConfig
+          ? cloudConfig.autoRetry !== false
+          : true;
+
+    if (rawKeyList.length === 0 && effectiveEngineMode !== 'custom_proxy') {
+      const msg = 'Missing API Key(s) — Open Admin Panel (5x Logo Click) & Save Keys once';
       return jsonResponse({
         username,
         status: 'error',
@@ -619,16 +664,16 @@ exports.handler = async (event) => {
       });
     }
 
-    const keysToTry = body.engineMode === 'custom_proxy' ? [''] : rawKeyList.slice(0, 3);
+    const keysToTry = effectiveEngineMode === 'custom_proxy' ? [''] : rawKeyList.slice(0, 3);
     const result = await verifyTruthSocialAccount(
       keysToTry,
       username,
       {
-        proxy: body.proxy,
-        cookies: body.cookies,
-        userAgent: body.userAgent,
-        autoRetry: body.autoRetry,
-        engineMode: body.engineMode,
+        proxy: effectiveProxy,
+        cookies: effectiveCookies,
+        userAgent: effectiveUserAgent,
+        autoRetry: effectiveAutoRetry,
+        engineMode: effectiveEngineMode,
       },
       start
     );
@@ -739,7 +784,10 @@ exports.handler = async (event) => {
       });
     }
 
-    const msg = `Upstream HTTP ${code}`;
+    const fallbackGatewayInfo =
+      result.gatewayError ||
+      detectScraperGatewayError(result.text, result.hasTargetStatusHeader)?.message;
+    const msg = fallbackGatewayInfo || `Upstream HTTP ${code}`;
     return jsonResponse({
       username,
       status: 'error',
