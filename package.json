@@ -1,11 +1,8 @@
 {
-  "name": "emran-truth-social-checker",
-  "version": "2.0.0",
-  "private": true,
-  "dependencies": {
-    "got-scraping": "^4.0.0",
-    "https-proxy-agent": "^7.0.5",
-    "node-fetch": "^2.7.0",
-    "socks-proxy-agent": "^8.0.5"
-  }
+"name": "truth-social-account-verifier",
+"version": "2.0.0",
+"private": true,
+"dependencies": {
+"@netlify/blobs": "^8.1.0"
+}
 }
